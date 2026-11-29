@@ -1,21 +1,8 @@
-# Business dashboard
+# Dashboards-users- — the business owner's dashboard
 
-**This is the dashboard a business owner logs into — one business, identified by
-its slug.** It is not the operator console. The operator console, where you see
-every business at once, is `Admin-dashboard-main`.
+This is the web dashboard a business owner signs into to run one business: its listing sections, store apps, calendar, tools, automations and its Ghost box. The owner gets one phone-first screen where every section is built from their own data, plus a "My Ghost" page to enrol their box, send it a request and see whether it needs a YES text and what the verified result was. It does not run anything itself and holds no database key: every read and write goes to `gcr-api-clean`, and the Platform tab goes to a Paperclip server through a small forwarder. It is not the operator console (that is `Admin-dashboard-main`) and it never talks to a Ghost box directly. In the NEXT GENT managed service it is the cloud-side owner screen; the box pulls queued requests from `gcr-api-clean` over its own outbound link.
 
-Copied here from `admin-dashboard-` so the name says what it is; that repo's
-name (`admin-dashboard-`, package `dashboard-shell`) read as an admin tool and
-sat one hyphen away from `Admin-dashboard-main`, which is a different product.
-Treat this copy as the one to work on.
-
-Both talk to the same backend, `gcr-api-clean`. Production:
-`dashboards-users.vercel.app`. It is built phone-first: a bottom bar, no sidebar.
-
-In the Ghost system this is a cloud-side screen: a static React app that only
-calls `gcr-api-clean`. It never talks to a Ghost box directly; "My Ghost" queues
-a request at the API, the box pulls it over its own outbound link and posts the
-answer back (`src/pages/Ghost.jsx`).
+Vercel project `dashboards-users` (`gcr-api-clean` allows `https://dashboards-users.vercel.app` as a CORS origin); a static Vite build plus one serverless forwarder in `api/paperclip/`. It began as a copy of `admin-dashboard-`. The default branch is `claude/dashboard-inventory-purposes-m5wtba`; its latest commit is Nov 17, 1:44 PM CT.
 
 | Store | My Ghost |
 | --- | --- |
@@ -33,7 +20,7 @@ through the relay: enrol a box (the page shows a one-time token to put in
 what to do, see whether it needs a YES text and the verified result; the example
 phrases it suggests come from the box itself. **Automations** lists what the
 operator pushed to this business. **Tools** connects third-party accounts
-(Composio) through `/api/connections`.
+(Composio) through `/api/connections`. **Calendar** (`src/pages/Calendar.jsx`, added Oct 30) manages iCal import and export for every unit the owner has: add or remove an outside feed, sync it now, copy or regenerate the export URL, and connect Google Calendar through the same Composio app list when it is configured. **Platform** (`src/pages/Platform.jsx`, added Oct 13) is a separate tab with its own Paperclip sign-in: it lists the owner's Paperclip companies and that company's store items and visible menu. Calls go to `/api/paperclip/*` on this site, which `api/paperclip/[...path].js` forwards to `PAPERCLIP_SERVER_URL`; the rest of the dashboard does not use the Paperclip session.
 
 ![Where this repo sits in the whole system](docs/images/where-it-fits.png)
 
@@ -60,35 +47,9 @@ nothing entered starts from that catalog rather than an empty screen.
 
 
 
-<!-- branches:start -->
 ## Branches
 
-*Read from GitHub on 2026-09-29. 12 branches.*
-
-- **Default branch on GitHub:** `claude/dashboard-inventory-purposes-m5wtba`. It does **not** yet have this README or the audit fixes; those are on `claude/repo-code-analysis-y4n1k7`, which contains every commit of `claude/dashboard-inventory-purposes-m5wtba` and more, so it can be fast-forwarded without losing anything.
-- **`claude/repo-code-analysis-y4n1k7`** is where the README audit, the screenshots and the fixes were made.
-- **7 other branches hold commits that `claude/repo-code-analysis-y4n1k7` does not have.** The newest is `claude/modular-booking-platform-wdq0kk` (last commit 2026-09-13, 2 commits not in the work branch). Check those before assuming the work branch is the whole story.
-
-<details><summary>All 12 branches</summary>
-
-| Branch | Last commit | Not in the work branch | Last commit message |
-| --- | --- | --- | --- |
-| `claude/repo-code-analysis-y4n1k7` (work branch) | 2026-09-29 | - | this README and the audit fixes |
-| `claude/modular-booking-platform-wdq0kk` | 2026-09-13 | 2 | Dashboard: adaptive wording, nightly rates, and channel sync |
-| `claude/admin-dashboard-automation-builder-s0j5ht` | 2026-09-13 | 0 | Add the Automations tab: what the operator pushed to this business |
-| `claude/admin-dashboard-repo-review-47q2vc` | 2026-09-13 | 2 | Add Pages: where a business says its Facebook page is |
-| `claude/new-session-66c2e9` | 2026-08-26 | 3 | feat(settings): Add the Settings page |
-| `claude/dashboard-folder-structure-wqsm9i` | 2026-08-24 | 5 | Add session audit: every change with the command to verify it |
-| `claude/repo-inventory-audit-5zw4yw` | 2026-08-13 | 1 | Let a business fix its own availability |
-| `claude/gcr-api-claim-docs-g4e42t` | 2026-08-05 | 3 | Correct the tableMap entry count |
-| `build/nextgent-control-surface` | 2026-08-04 | 0 | Trigger a production deployment from main |
-| `claude/dashboard-inventory-purposes-m5wtba` (default) | 2026-08-04 | 0 | Trigger a production deployment from main |
-| `main` | 2026-08-04 | 0 | Trigger a production deployment from main |
-| `claude/new-session-1e1dj0` | 2026-08-04 | 1 | Make the App Store search find things |
-
-</details>
-
-<!-- branches:end -->
+The default branch on GitHub is `claude/dashboard-inventory-purposes-m5wtba` and it now holds this README, the Paperclip tab and the Calendar page. There are 41 branches (checked Nov 28, 2026); older `claude/*` branches hold experiments that were never merged. `main` is not the default branch.
 
 ## Run it
 
@@ -103,7 +64,10 @@ npm run lint     # oxlint
 Deploy `dist/` anywhere static. Settings (all optional, copy `.env.example` to
 `.env.local`): `VITE_GCR_API_BASE` (defaults to `https://gcr-api-clean.vercel.app`),
 `VITE_LOGIN_DOMAIN` (defaults to `biz.gulfcoastradar.com`) and
-`VITE_REQUEST_TIMEOUT_MS` (defaults to 30000). This
+`VITE_REQUEST_TIMEOUT_MS` (defaults to 30000). The Platform tab needs
+`PAPERCLIP_SERVER_URL` set on the deployment (the forwarder answers 503 without it); in
+`npm run dev`, Vite proxies `/api/paperclip` to `PAPERCLIP_DEV_SERVER` (default
+`http://localhost:3100`). This
 app holds **no database key and never talks to the database**: every read and
 every write goes through `gcr-api-clean`, which decides which business you are
 from your session, never from anything the browser sends.
@@ -125,6 +89,8 @@ from your session, never from anything the browser sends.
 | Store | `/api/store` (`GET`, `:id/install`, `:id/update`, `:id/disable`, `:id/enable`, `DELETE`, `PATCH :id/config`) |
 | My Ghost | `/api/nodes` (enrol, list, send a request, read the answer) |
 | Automations | `/api/business/automations` |
+| Calendar (iCal import/export) | `/api/business/ical` (`GET`, `feed-url`, `regenerate`, `external`, `external/:id`, `external/:id/sync-now`) |
+| Platform tab (Paperclip) | `/api/paperclip/*` on this site, forwarded to `PAPERCLIP_SERVER_URL` (`/auth/get-session`, `/auth/sign-in/email`, companies, store) |
 
 Hosts live in `src/lib/config.js`; every path lives once in `src/lib/endpoints.js`.
 
@@ -156,7 +122,7 @@ a real table name, so a table added tomorrow still works untouched.
 | `shapes.js` | Works out from a table's columns and rows whether it is a progress bar, a price list or a fan-submitted inbox, and masks other people's contact details. |
 | `appStore.js` / `automations.js` / `industries.js` / `useTheme.js` | Calls and helpers for Tools, Automations, the industry list and the light/dark/auto theme. |
 
-**Screens — `src/pages/`** — `Login`, `SignUp`, `AcceptInvite`, `Claim`, `Dashboard`, `BusinessPicker` (admin only), `Store`, `Ghost` (My Ghost), `Automations`, `AppStore` (Tools, the Composio connections).
+**Screens — `src/pages/`** — `Login`, `SignUp`, `AcceptInvite`, `Claim`, `Dashboard`, `BusinessPicker` (admin only), `Store`, `Ghost` (My Ghost), `Automations`, `AppStore` (Tools, the Composio connections), `Calendar` (iCal), `Platform` (Paperclip store, own sign-in).
 
 **Layout — `src/components/`** — `TopBar`, `BottomNav` (one tab per discovered
 section plus a permanent Add tab; mobile-first, no sidebar), `MainContent`,
