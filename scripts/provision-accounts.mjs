@@ -18,14 +18,15 @@
  *   --dry-run          show what would happen, create nothing
  *   --limit=N          only process the first N businesses (test with --limit=5)
  *   --domain=example   login address domain (default: biz.gulfcoastradar.com)
- *   --shared-password  give every account the same password (NOT recommended)
+ *   --slug=example     restrict provisioning to one exact business slug
+ *   --include-inactive allow that one business to remain hidden from the directory
  *
  * Safe to re-run: businesses that already have an account are skipped.
  */
 
 import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
-import { writeFileSync, appendFileSync, existsSync } from 'node:fs'
+import { chmodSync, writeFileSync, appendFileSync, existsSync } from 'node:fs'
 
 const SUPABASE_URL = 'https://mkepugvdlktfsossumox.supabase.co'
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY
@@ -45,8 +46,12 @@ const value = (name, fallback) => {
 const DRY_RUN = flag('dry-run')
 const LIMIT = parseInt(value('limit', '0'), 10)
 const DOMAIN = value('domain', 'biz.gulfcoastradar.com')
-const SHARED = flag('shared-password')
-const SHARED_PASSWORD = 'GulfCoast2026!'
+const SLUG = value('slug', '')
+const INCLUDE_INACTIVE = flag('include-inactive')
+if (flag('shared-password') || (INCLUDE_INACTIVE && !SLUG)) {
+  console.error('Use unique passwords. --include-inactive requires an exact --slug.')
+  process.exit(1)
+}
 const OUT = 'business-credentials.csv'
 const CONCURRENCY = 5
 
@@ -57,14 +62,9 @@ const db = createClient(SUPABASE_URL, SERVICE_KEY, {
 /** Login address for a business. The slug is what they actually type. */
 const loginEmail = (slug) => `${slug}@${DOMAIN}`
 
-/** Readable but not guessable: e.g. "harbor-7Q4M-tide" */
+/** One random password per account. */
 function makePassword() {
-  if (SHARED) return SHARED_PASSWORD
-  const words = ['tide', 'harbor', 'coast', 'dune', 'reef', 'shore', 'inlet', 'cove']
-  const w1 = words[randomBytes(1)[0] % words.length]
-  const w2 = words[randomBytes(1)[0] % words.length]
-  const mid = randomBytes(2).toString('hex').toUpperCase()
-  return `${w1}-${mid}-${w2}`
+  return randomBytes(24).toString('base64url')
 }
 
 async function mapLimit(items, limit, worker) {
@@ -79,22 +79,22 @@ async function mapLimit(items, limit, worker) {
 async function main() {
   console.log(`\n${DRY_RUN ? 'DRY RUN — nothing will be created' : 'Provisioning accounts'}`)
   console.log(`Login domain: @${DOMAIN}`)
-  console.log(SHARED ? 'Passwords: SHARED (not recommended)\n' : 'Passwords: unique per business\n')
+  console.log('Passwords: unique per business\n')
 
-  // Pull every active business.
+  // Default to active businesses. A hidden pilot is selected only by exact slug.
   const businesses = []
   const PAGE = 1000
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await db
-      .from('entity')
-      .select('id, slug, name, email')
-      .eq('is_active', true)
-      .order('slug')
-      .range(from, from + PAGE - 1)
+    let query = db.from('entity').select('id, slug, name, email')
+    if (!INCLUDE_INACTIVE) query = query.eq('is_active', true)
+    if (SLUG) query = query.eq('slug', SLUG)
+    const { data, error } = await query.order('slug').range(from, from + PAGE - 1)
     if (error) throw error
     businesses.push(...data)
     if (data.length < PAGE) break
   }
+
+  if (SLUG && businesses.length !== 1) throw new Error('The selected business slug did not match exactly one record.')
 
   const targets = LIMIT ? businesses.slice(0, LIMIT) : businesses
   console.log(`${businesses.length} active businesses found; processing ${targets.length}.\n`)
@@ -103,8 +103,9 @@ async function main() {
   const { data: existing } = await db.from('entity_owners').select('entity_slug')
   const alreadyOwned = new Set((existing || []).map((r) => r.entity_slug))
 
-  if (!DRY_RUN && !existsSync(OUT)) {
-    writeFileSync(OUT, 'business_name,slug,login,password\n')
+  if (!DRY_RUN) {
+    if (!existsSync(OUT)) writeFileSync(OUT, 'business_name,slug,login,password\n', { mode: 0o600, flag: 'wx' })
+    chmodSync(OUT, 0o600)
   }
 
   let created = 0
