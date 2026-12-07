@@ -1,20 +1,42 @@
-# Business dashboard
+# Dashboards-users-
 
-Phone-first React app (`dashboard-shell`) a business owner signs in to. The document title is Dashboard. The layout is a top bar and a bottom tab bar, with no sidebar (`src/index.css`). One session is one account. Which business that account may edit comes from gcr-api-clean (`GET /api/business/me`), not from a business id in the write body.
+## What it is
+The business-owner dashboard for Gulf Coast Radar (GCR): a phone-first React/Vite single-page app (`dashboard-shell`, document title Dashboard) that a business owner signs in to and edits their own listing. The repo name is "Dashboards-users-"; it is the user side, and the operator console that lists every business is a separate app (Admin-dashboard-main).
 
-Data sections are built from the API. `GET /api/business/schema` and `GET /api/business/sections` supply tables and rows, and `GET /api/owner/modules` still adds a tab when an enabled module has no rows. The same build also has fixed screens: Setup, business profile, Facts, Calendar, Store, Tools, My Ghost, Automations, Platform, Song Request, and Merch Store. Guests open `?page=link&slug=<slug>` with no session. The sign-in screen names Gulf Coast Radar. This repository's UI does not mention CyberCheck.
+## What it does
+- Email and password sign in, sign up and claim, invite acceptance, password reset, and an admin "view as business" mode (`?business=`, or a one-time `?pass=` exchange).
+- Sections built from the API schema (offerings, hours, fees, photos and so on), a business profile editor with photo upload, Facts questions, an availability calendar with iCal feeds, an app Store, Tools connections, My Ghost (queues requests for a Ghost box), Automations, Platform (Paperclip sign-in), and two guest apps: Song Request and Merch Store.
+- A public link page for guests (`?page=link&slug=<slug>`) with no session.
 
-The operator console that lists every business is a different app, Admin-dashboard-main. This process does not call it. Both are written against gcr-api-clean.
+## Status
+Active. Pull requests are merged up to #33. The latest changes (2026-12-01) scope pilot owner provisioning to one exact slug and retire the shared-password option; before that, in mid-November, came the business profile, photos, guest-question and per-unit-rate work. Deployed on Vercel.
 
-Sign-in collects an email and a password (`src/pages/Login.jsx`) and posts them to `POST /api/business-auth/password`. `toLoginIdentifier` in `src/lib/AuthContext.jsx` only trims that string. It does not turn a slug into an address. `VITE_LOGIN_DOMAIN` is used in two other places: `AcceptInvite.jsx` checks whether an invite email ends with that domain, and `scripts/provision-accounts.mjs` creates logins as `<slug>@<domain>` (`--domain`, default `biz.gulfcoastradar.com`).
+## Where it fits
+A front end only. Data and auth come from gcr-api-clean (hosted API); the browser never opens the database. Paperclip (:3100) is reached through a same-origin proxy for the Platform and Store screens. Ghost boxes are not contacted directly: the page queues a request at `/api/nodes` and the box pulls it over its own outbound connection. Sibling of Admin-dashboard-main (operator side) and part of the GCR product, with the A NEXT GENT (NODE) box reached only through that queue and Paperclip.
 
-![Offerings for a charter business](docs/screenshots/owner-offerings.png)
+## How it works
+`src/App.jsx` picks a screen from the session and query string. `src/lib/apiClient.js` sends authenticated calls to the API base, renews tokens and replays multipart bodies. `src/lib` discovery code reads `GET /api/business/schema` and `/sections` and builds tabs, so new tables appear without code changes; `tableMap.js` maps API names back to table names. Writes never send a business id in the body: the session decides which business is editable. Vercel serves `api/paperclip.js` (edge) as the Paperclip proxy.
 
-*Offerings for one business. An admin session shows a bar reading `Admin view`, or `Viewing as admin` when the session came from a one-time pass. Section tabs along the bottom come from that business's tables and enabled modules.*
+## What's inside
+See "Project layout" below: `src/pages`, `src/apps`, `src/components`, `src/sections`, `src/lib`, `scripts` (account provisioning, setup links, reconciliation, discovery check, browser checks), `sql` (ownership helpers, and an artist-module proposal that is not to be run), `docs` (screenshots, mockups, PORT_REVIEW).
 
-| Store | My Ghost |
-| --- | --- |
-| ![Store](docs/images/store.png) | ![My Ghost](docs/images/my-ghost.png) |
+## Run / deploy
+`npm install`, `npm run dev` (port 5173), `npm run build`, `npm run preview` (4173), `npm run check`, `npm run lint`. Env var names: `VITE_GCR_API_BASE`, `VITE_LOGIN_DOMAIN`, `VITE_REQUEST_TIMEOUT_MS`, `PAPERCLIP_SERVER_URL`, `PAPERCLIP_DEV_SERVER`, `SUPABASE_SERVICE_KEY` (scripts only), and for browser checks `BASE_URL`, `OUT_DIR`, `PW_CHROMIUM`. Deploy target is Vercel.
+
+## Last month
+Since 2026-11-07: availability calendar and clearer invite screen; business profile section, photo upload with in-browser shrinking, guest-question answers and per-unit rates; UI audit fixes and destructive-action confirmations; browser checks (calendar, malformed response, first run); README rewrite and screenshots; pilot owner provisioning scoped by slug (2026-12-01).
+
+## Gaps and risks
+- A shared test password was committed in older history of `scripts/provision-accounts.mjs` (retired at HEAD on 2026-12-01). Treat any account that used it as needing a password change, and rewrite history if the repo is made public.
+- The account scripts hardcode the Supabase project URL and need the service key in the shell (`SUPABASE_SERVICE_KEY`); keep it out of `VITE_` variables.
+- Some `npm`-less test scripts (`scripts/test-*.mjs`) are run by hand (no CI workflow is tracked); browser checks need a manual preview server on port 4303.
+- About 45 remote branches (codex, claude, feat and docs lines) are unmerged or stale; main is the only deployed line.
+- `sql/artist_module.sql` is a proposal only.
+- No `.env` or credentials CSV files are tracked (both are gitignored).
+
+---
+
+## Reference (from the earlier README, checked against the code on 2026-11-29)
 
 ## Where it lives
 
@@ -107,7 +129,7 @@ Not required to install, start, or build:
 
 - **gcr-api-clean.** `src/lib/apiClient.js` sends dashboard traffic to `GCR_API_BASE`. `src/lib/authStore.js` posts token refresh to the same host, and `src/lib/AuthContext.jsx` posts the admin pass exchange there. The browser does not open a database.
 - **Paperclip.** `src/lib/paperclip.js` calls same-origin `/api/paperclip…`. Vite forwards that to `PAPERCLIP_DEV_SERVER` during `npm run dev`. On Vercel, `api/paperclip.js` forwards it to `PAPERCLIP_SERVER_URL`. Platform (`src/pages/Platform.jsx`) uses a Paperclip email sign-in. The rest of the dashboard does not.
-- **Supabase.** Only the Node account and reconciliation scripts. They use `@supabase/supabase-js` against `https://mkepugvdlktfsossumox.supabase.co` (hardcoded in those files) with `SUPABASE_SERVICE_KEY`.
+- **Supabase.** Only the Node account and reconciliation scripts. They use `@supabase/supabase-js` against a Supabase project URL hardcoded in those files with `SUPABASE_SERVICE_KEY`.
 - **A Ghost box.** The page does not connect to the box. It queues a request at `/api/nodes`. The box pulls that request over its own outbound connection (`src/pages/Ghost.jsx`).
 
 Row create, update, and delete for a discovered section go through `src/lib/writeEntityData.js` and do not send a business id in the body. Profile, photos, store, tools, nodes, automations, calendar, facts, auth, and the two guest apps call the client from their own modules. When an admin or a multi-unit owner has an acting slug, `apiClient` adds `slug` on the query string for `/api/business`, `/api/owner`, `/api/store`, `/api/connections`, and `/api/nodes`. Song Request, Merch Store, the public link page, and `GET /api/gcr/entity/:slug` put the slug in the path.
