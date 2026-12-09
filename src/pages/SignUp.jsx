@@ -4,7 +4,7 @@ import {
   businessSignup,
 } from '../lib/gcrApi'
 import { useAuth } from '../lib/AuthContext'
-import { INDUSTRIES } from '../lib/industries'
+import { INDUSTRIES, SPECIFIC_INDUSTRIES } from '../lib/industries'
 import { finishBusinessSignup } from '../lib/signupFlow'
 
 // Creating a brand-new business from scratch.
@@ -32,6 +32,7 @@ export default function SignUp({ onBack, onClaim }) {
   const [name, setName] = useState('')
   const [website, setWebsite] = useState('')
   const [industry, setIndustry] = useState('')
+  const [specific, setSpecific] = useState('')
   const [similar, setSimilar] = useState([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -86,6 +87,7 @@ export default function SignUp({ onBack, onClaim }) {
         business_name: name.trim(),
         website: website.trim() || undefined,
         entity_type: chosen || undefined,
+        industry_code: specific || undefined,
         },
       })
     } catch (err) {
@@ -235,7 +237,7 @@ export default function SignUp({ onBack, onClaim }) {
                   key={item.value}
                   type="button"
                   className={`industry-option${industry === item.value ? ' active' : ''}`}
-                  onClick={() => setIndustry(item.value)}
+                  onClick={() => { setIndustry(item.value); setSpecific(''); }}
                   disabled={busy}
                 >
                   <span className="industry-icon">{item.icon}</span>
@@ -244,6 +246,25 @@ export default function SignUp({ onBack, onClaim }) {
                 </button>
               ))}
             </div>
+
+            {(SPECIFIC_INDUSTRIES[industry] || []).length > 1 && (
+              <>
+                <p className="claim-sub">More specifically (optional)</p>
+                <div className="industry-grid">
+                  {SPECIFIC_INDUSTRIES[industry].map(([code, label]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className={`industry-option${specific === code ? ' active' : ''}`}
+                      onClick={() => setSpecific(specific === code ? '' : code)}
+                      disabled={busy}
+                    >
+                      <span className="industry-label">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
             {alreadyListed && (
               <div className="similar-warning">
