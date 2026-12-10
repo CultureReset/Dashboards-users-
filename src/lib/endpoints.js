@@ -94,6 +94,18 @@ export const endpoints = {
     item: (id) => `/api/store/${seg(id)}`,
   },
 
+  // ------------------------------------------------------ page layout ---
+  // The owner's public page as an ordered list of modules (gcr-api-clean
+  // routes/business-layout). Slug comes from the session; never sent here.
+  // 503 { code: 'layout_unavailable' } until the SQL is applied.
+  layout: {
+    get: () => `${BUSINESS}/layout`,
+    save: () => `${BUSINESS}/layout`,
+    order: () => `${BUSINESS}/layout/order`,
+    enable: (moduleKey) => `${BUSINESS}/layout/${seg(moduleKey)}/enable`,
+    disable: (moduleKey) => `${BUSINESS}/layout/${seg(moduleKey)}/disable`,
+  },
+
   // ---------------------------------------------------- owner modules ---
   // GET /api/owner/modules (routes/owner-modules.js, ownerRequired). Read by
   // modulesApi.js to give enabled-but-empty modules a tab. No owner POST:

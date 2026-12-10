@@ -17,6 +17,9 @@
 import { mergeEntitySources, discoverSections } from '../src/lib/discoverSections.js'
 import { tableFor, API_KEY_TO_TABLE } from '../src/lib/tableMap.js'
 import { buildCatalog } from '../src/lib/sectionCatalog.js'
+import { isLayoutUnavailable, normalizeLayout, moveKey, recommendedFromLayout } from '../src/lib/layoutModel.js'
+import { computeOverview } from '../src/lib/overview.js'
+import { recommendedTables } from '../src/lib/setupGuide.js'
 import { kindOf, toField, fromField, buildPayload } from '../src/lib/rowForm.js'
 import { humanize, groupOf, groupColumns, kindOf as profileKind, toForm, parseField, diffProfile, serverFieldErrors, describeError } from '../src/lib/businessProfile.js'
 import {
@@ -516,6 +519,28 @@ console.log('\nPhoto upload: file checks and queue')
   check('a bodyless 500 gets a plain retry message', describePhotoError({ status: 500, message: 'Request failed (500 )', body: null }) === MSG.failed)
   check('a host 413 says the server cannot take it', describePhotoError({ status: 413, message: 'Request Entity Too Large' }) === 'That photo is too large for the server. Try a smaller photo.')
   check('offline reads as offline', /connection/.test(describePhotoError({ isNetworkError: true, status: 0 })))
+}
+
+
+{
+  console.log('\npage layout')
+  const raw = { slug: 'x', entity_type: 'restaurant', source: 'default', modules: [
+    { key: 'faqs', label: 'FAQs', enabled: true, sort_order: 2, source_tables: ['faqs'], configured: false },
+    { key: 'hours', label: 'Hours', enabled: true, sort_order: 1, source_tables: ['entity_hours'], configured: true },
+    { key: 'staff', label: 'Staff', enabled: false, sort_order: 3, admin_only: true, source_tables: ['x_admin'] },
+  ] }
+  const layout = normalizeLayout(raw)
+  check('layout modules sort by sort_order', layout.modules.map((m) => m.key).join() === 'hours,faqs,staff')
+  check('layout paths carry no slug', endpoints.layout.get() === '/api/business/layout' && endpoints.layout.enable('a/b') === '/api/business/layout/a%2Fb/enable')
+  check('503 layout_unavailable reads as not enabled', isLayoutUnavailable({ status: 503, body: { code: 'layout_unavailable' } }))
+  check('404 reads as not enabled, 500 does not', isLayoutUnavailable({ status: 404 }) && !isLayoutUnavailable({ status: 500 }))
+  check('moveKey moves and clamps', moveKey(['a', 'b', 'c'], 0, 2).join() === 'b,c,a' && moveKey(['a', 'b'], 0, 5).join() === 'a,b')
+  check('recommended tables come from the layout, skipping admin-only', recommendedFromLayout(layout).join() === 'entity_hours,faqs')
+  check('recommended tables fall back to the industry list', recommendedTables('restaurant', null).includes('menu_sections') && recommendedTables('restaurant', ['t1']).join() === 't1')
+  const ov = computeOverview({ entity: { name: 'N', phone: '1' }, merged: { hours: [{}] , photos: [] }, sections: [{ empty: false }, { empty: true }], layout })
+  check('overview counts modules and completeness', ov.modules.enabled === 2 && ov.modules.configured === 1 && ov.percent > 0 && ov.percent < 100 && ov.sectionsWithData === 1)
+  check('overview hints name what is missing', ov.hints.some((h) => h.id === 'photos') && ov.hints.some((h) => h.id === 'module:faqs'))
+  check('overview works with no listing and no layout', computeOverview({}).percent === 0)
 }
 
 console.log(failures ? `\n${failures} failed\n` : '\nAll checks passed\n')

@@ -26,3 +26,12 @@ export const LOGIN_DOMAIN = env.VITE_LOGIN_DOMAIN || 'biz.gulfcoastradar.com'
 
 /** How long a single API call may take before it is abandoned. */
 export const REQUEST_TIMEOUT_MS = Number(env.VITE_REQUEST_TIMEOUT_MS) || 30000
+
+/**
+ * Where a business's public page lives. The page-builder preview link is
+ * `${PUBLIC_SITE_BASE}/business/${slug}` unless the layout payload supplies its own url.
+ * Override per deployment; the default is a best guess, check it.
+ */
+export const PUBLIC_SITE_BASE = (
+  env.VITE_PUBLIC_SITE_BASE || 'https://www.gulfcoastradar.com'
+).replace(/\/+$/, '')

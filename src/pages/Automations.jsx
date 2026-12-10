@@ -3,6 +3,7 @@ import {
   fetchAutomations, updateAutomation, runAutomation, fetchRuns, upgradeAutomation, rotateHook, describeTrigger,
 } from '../lib/automations'
 import { formatDateTime } from '../lib/format'
+import { useConfirm } from '../components/ConfirmDialog'
 
 // Automations — what the operator pushed to this business.
 //
@@ -64,6 +65,7 @@ export default function Automations({ onCountChange }) {
 }
 
 function AutomationCard({ automation: a, onChanged }) {
+  const confirm = useConfirm()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [config, setConfig] = useState(a.config || {})
@@ -107,7 +109,7 @@ function AutomationCard({ automation: a, onChanged }) {
   })
   const showRuns = () => act('runs', async () => { setRuns((await fetchRuns(a.id)).runs) })
   const rotate = () => act('rotate', async () => {
-    if (!confirm('The current URL will stop working. Continue?')) return
+    if (!(await confirm({ title: 'Replace the hook URL?', message: 'The current URL will stop working. Continue?', confirmLabel: 'Replace URL', danger: true }))) return
     setHookUrl((await rotateHook(a.id)).hook_url)
   })
 

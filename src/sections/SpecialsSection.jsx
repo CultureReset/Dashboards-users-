@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 // `days` arrives as an array, a JSON string ("[]", "[\"Mon\"]") or plain text.
 function daysText(days) {
   let v = days
@@ -8,9 +9,21 @@ function daysText(days) {
   return Array.isArray(v) ? v.filter(Boolean).join(', ') : ''
 }
 
-export default function SpecialsSection({ entity }) {
-  const specials = (entity.specials || []).filter((s) => s.is_active !== false)
-  if (!specials.length) return null
+export default function SpecialsSection({ entity, onChanged }) {
+  const all = entity.specials || []
+  const specials = all.filter((s) => s.is_active !== false)
+  if (!specials.length) {
+    return (
+      <EmptyState
+        label="Specials"
+        noun="special"
+        table="entity_specials"
+        hiddenCount={all.length}
+        reason={all.length ? 'They are switched off, so the Specials block is missing from your public page.' : 'The Specials block is missing from your public page until you add one.'}
+        onChanged={onChanged}
+      />
+    )
+  }
 
   return (
     <section className="panel">

@@ -1,10 +1,21 @@
 import { fmtTime, money } from '../lib/format'
 import ItemList from '../components/ItemList'
+import EmptyState from '../components/EmptyState'
 
 export default function HappyHourSection({ entity, onChanged }) {
   const sections = entity.happy_hour_sections || []
   const hasTimeLine = !!entity.hh_start
-  if (!sections.length && !hasTimeLine) return null
+  if (!sections.length && !hasTimeLine) {
+    return (
+      <EmptyState
+        label="Happy Hour"
+        noun="happy hour section"
+        table="happy_hour_sections"
+        reason="Add a group of deals. Set the days and times under Profile. The Happy Hour block is missing from your public page until then."
+        onChanged={onChanged}
+      />
+    )
+  }
 
   return (
     <section className="panel">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/apiClient'
 import endpoints from '../lib/endpoints'
+import { useConfirm } from '../components/ConfirmDialog'
 
 // The business's store: what the operator has made available to this
 // business (free, its plan, or a grant), what it has installed, and updates.
@@ -10,6 +11,7 @@ import endpoints from '../lib/endpoints'
 // installed without it saying yes here.
 
 export default function Store({ onChanged } = {}) {
+  const confirm = useConfirm()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
@@ -49,7 +51,7 @@ export default function Store({ onChanged } = {}) {
   }
 
   async function act(item, verb) {
-    if (verb === 'uninstall' && !confirm(`Remove ${item.name} from your business?`)) return
+    if (verb === 'uninstall' && !(await confirm({ title: `Remove ${item.name}?`, message: `Remove ${item.name} from your business?`, confirmLabel: 'Remove', danger: true }))) return
     setBusy(item.id)
     try {
       if (verb === 'uninstall') await api.del(endpoints.store.item(item.id))

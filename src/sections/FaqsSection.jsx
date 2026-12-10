@@ -1,6 +1,17 @@
-export default function FaqsSection({ entity }) {
+import EmptyState from '../components/EmptyState'
+export default function FaqsSection({ entity, onChanged }) {
   const faqs = entity.faqs || []
-  if (!faqs.length) return null
+  if (!faqs.length) {
+    return (
+      <EmptyState
+        label="FAQs"
+        noun="FAQ"
+        table="faqs"
+        reason="The FAQ block is missing from your public page until you add a question and answer."
+        onChanged={onChanged}
+      />
+    )
+  }
 
   return (
     <section className="panel">

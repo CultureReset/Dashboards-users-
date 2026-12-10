@@ -12,11 +12,11 @@ import { recommendedTables } from '../lib/setupGuide'
 // uses. Saving writes the first row, which is what turns the table into a real
 // section on the next load.
 
-export default function AddSection({ allTables, activeKeys, onDone, onCancel, industry }) {
+export default function AddSection({ allTables, activeKeys, onDone, onCancel, industry, layoutTables = null }) {
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState(null)
   const [advanced, setAdvanced] = useState(false)
-  const recommended = useMemo(() => new Set(recommendedTables(industry)), [industry])
+  const recommended = useMemo(() => new Set(recommendedTables(industry, layoutTables)), [industry, layoutTables])
 
   // getColumns comes from the live schema read, so submission tables are
   // recognised by their shape rather than by being on a list.

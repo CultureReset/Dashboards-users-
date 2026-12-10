@@ -1,5 +1,6 @@
 import { money } from '../lib/format'
 import ItemList from '../components/ItemList'
+import EmptyState from '../components/EmptyState'
 
 // menu_sections / drink_sections arrive as section rows with `items` nested
 // (the public listing nests them; for a hidden listing Dashboard nests the
@@ -9,7 +10,18 @@ const ITEM_TABLE = { menu_sections: 'menu_items', drink_sections: 'drink_items' 
 
 export default function MenuSection({ entity, sectionsKey, title, onChanged }) {
   const sections = entity[sectionsKey] || []
-  if (!sections.length) return null
+  if (!sections.length) {
+    const noun = title === 'Drinks' ? 'drink section' : 'menu section'
+    return (
+      <EmptyState
+        label={title}
+        noun={noun}
+        table={sectionsKey}
+        reason={`Add a group such as "Appetizers", then put dishes inside it. The ${title} block is missing from your public page until you do.`}
+        onChanged={onChanged}
+      />
+    )
+  }
   const table = ITEM_TABLE[sectionsKey]
 
   return (

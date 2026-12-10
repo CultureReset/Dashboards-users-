@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../lib/apiClient'
 import endpoints from '../lib/endpoints'
+import { useConfirm } from '../components/ConfirmDialog'
 
 // "My Ghost": the business's own box, reached from anywhere through the relay.
 //
@@ -25,6 +26,7 @@ function online(node) {
 }
 
 export default function Ghost() {
+  const confirm = useConfirm()
   const [nodes, setNodes] = useState(null)
   const [error, setError] = useState('')
   const [enrolled, setEnrolled] = useState(null) // { node, token } shown once
@@ -108,7 +110,7 @@ export default function Ghost() {
   }
 
   async function revoke(target) {
-    if (!confirm(`Unlink ${target.name}? Its token stops working and it can no longer be reached from here.`)) return
+    if (!(await confirm({ title: `Unlink ${target.name}?`, message: `Unlink ${target.name}? Its token stops working and it can no longer be reached from here.`, confirmLabel: 'Unlink', danger: true }))) return
     setBusy(true)
     try {
       await api.del(endpoints.nodes.revoke(target.id))

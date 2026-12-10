@@ -4,6 +4,7 @@ import { labelFor } from '../lib/discoverSections'
 import { formColumns, requiredColumns, applyMirror, columnLabel } from '../lib/tableForms'
 import { dayName } from '../lib/format'
 import { kindOf, toField, isMultiline, buildPayload } from '../lib/rowForm'
+import { useConfirm } from '../components/ConfirmDialog'
 
 // A form that builds itself from a table's columns. Nothing here knows about
 // menus or hours or charters — give it any table and it renders the right
@@ -84,6 +85,7 @@ function inputFor(col, value, onChange, invalid) {
  *   as the section_id a menu item belongs to. The slug is never among them.
  */
 export default function RowEditor({ table, row, onSave, onCancel, onDelete, fixed }) {
+  const confirm = useConfirm()
   const allColumns = getColumns(table).filter(isEditableColumn)
   const columns = formColumns(table, allColumns)
   const required = requiredColumns(table)
@@ -138,7 +140,7 @@ export default function RowEditor({ table, row, onSave, onCancel, onDelete, fixe
   }
 
   async function remove() {
-    if (!confirm('Delete this permanently? Guests will stop seeing it.')) return
+    if (!(await confirm({ title: 'Delete this?', message: 'Delete this permanently? Guests will stop seeing it.', confirmLabel: 'Delete', danger: true }))) return
     setBusy(true)
     setError('')
     try {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updateRow } from '../lib/writeEntityData'
 import { useAuth } from '../lib/AuthContext'
+import EmptyState from '../components/EmptyState'
 
 // Reviews are the guests' words, not the owner's: they are read-only here.
 // What an owner can do is answer. response_text, responder_name and
@@ -73,7 +74,16 @@ function Reply({ review, onChanged }) {
 export default function ReviewsSection({ entity, onChanged }) {
   const [showAll, setShowAll] = useState(false)
   const reviews = [...(entity.reviews || [])].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
-  if (!reviews.length) return null
+  if (!reviews.length) {
+    return (
+      <EmptyState
+        label="Reviews"
+        noun="review"
+        canAdd={false}
+        reason="Reviews are written by your guests, so there is nothing for you to add. When one arrives you will see it here and can reply to it. Until then the Reviews block stays off your public page."
+      />
+    )
+  }
   const shown = showAll ? reviews : reviews.slice(0, PAGE)
 
   return (
