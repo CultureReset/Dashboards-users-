@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchRows, updateRow } from '../lib/writeEntityData'
 import { labelFor } from '../lib/discoverSections'
 import { money } from '../lib/format'
+import { useConfirm } from '../components/ConfirmDialog'
 
 // Rates and stay rules for each bookable unit — the numbers a guest is quoted on
 // the rental page (nightly price, fees, minimum stay). The rows are the
@@ -25,6 +26,7 @@ function toForm(row) {
 }
 
 function Unit({ row, onSaved }) {
+  const confirm = useConfirm()
   const [form, setForm] = useState(() => toForm(row))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -47,7 +49,7 @@ function Unit({ row, onSaved }) {
       changes[f.name] = n
     }
     if ('is_active' in row && form.is_active !== (row.is_active !== false)) {
-      if (!form.is_active && !confirm('Hide this unit from guests? Its page and its calendar stop showing until you turn it back on.')) return
+      if (!form.is_active && !(await confirm({ title: 'Hide this unit?', message: 'Hide this unit from guests? Its page and its calendar stop showing until you turn it back on.', confirmLabel: 'Hide unit', danger: true }))) return
       changes.is_active = form.is_active
     }
     if (!Object.keys(changes).length) return setError('Nothing has changed.')

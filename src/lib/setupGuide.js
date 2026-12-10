@@ -1,5 +1,9 @@
 // Recommendations guide setup; they do not grant access or install anything.
-export function recommendedTables(industry = '') {
+// When the page layout API is available its modules say what this kind of
+// business should have (pass recommendedFromLayout(layout) as `fromLayout`).
+// The regex list below is only the fallback for when it is not.
+export function recommendedTables(industry = '', fromLayout = null) {
+  if (Array.isArray(fromLayout) && fromLayout.length) return fromLayout
   const common = ['entity_hours', 'entity_photos', 'offerings', 'entity_policies', 'faqs', 'announcements']
   const kind = String(industry).toLowerCase()
   if (/restaurant|food|cafe|bar|coffee/.test(kind)) return [...common, 'menu_sections', 'drink_sections', 'happy_hour_sections', 'entity_specials', 'entity_events']

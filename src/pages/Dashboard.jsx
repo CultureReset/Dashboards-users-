@@ -31,10 +31,17 @@ import Calendar from './Calendar'
 import Facts from './Facts'
 import Setup from './Setup'
 import BusinessProfile from './BusinessProfile'
+import PageBuilder from './PageBuilder'
+import Overview from './Overview'
 import { fetchAutomations } from '../lib/automations'
+import { fetchLayout, recommendedFromLayout } from '../lib/layoutApi'
+import { useConfirm } from '../components/ConfirmDialog'
+import { labelFor, iconFor } from '../lib/discoverSections'
 
 export default function Dashboard() {
   const { gcrSlug, businessName } = useAuth()
+  const confirm = useConfirm()
+  const bypassGuard = useRef(false)
   const [entity, setEntity] = useState(null)
   const [tableRows, setTableRows] = useState({})
   const [error, setError] = useState('')
@@ -56,7 +63,12 @@ export default function Dashboard() {
   const [showAutomations, setShowAutomations] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
-  const [showSetup, setShowSetup] = useState(true)
+  const [showOverview, setShowOverview] = useState(true)
+  const [showSetup, setShowSetup] = useState(false)
+  const [showPage, setShowPage] = useState(false)
+  // Page layout: { status: 'loading'|'ready'|'unavailable'|'error', layout, error }
+  const [layoutState, setLayoutState] = useState({ status: 'loading' })
+  const [layoutReloadKey, setLayoutReloadKey] = useState(0)
   const [showProfile, setShowProfile] = useState(false)
   const [profileDirty, setProfileDirty] = useState(false)
   const [automationsCount, setAutomationsCount] = useState(0)
@@ -162,6 +174,22 @@ export default function Dashboard() {
     }
   }, [gcrSlug, reloadKey])
 
+  // Page layout. 503/404 means "not enabled yet": the rest of the dashboard
+  // carries on exactly as it did before.
+  useEffect(() => {
+    let cancelled = false
+    setLayoutState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }))
+    fetchLayout()
+      .then((result) => {
+        if (cancelled) return
+        setLayoutState(result.available ? { status: 'ready', layout: result.layout } : { status: 'unavailable' })
+      })
+      .catch((err) => {
+        if (!cancelled) setLayoutState({ status: 'error', error: err?.message || 'Unknown error' })
+      })
+    return () => { cancelled = true }
+  }, [gcrSlug, layoutReloadKey])
+
   // How many automations the operator has pushed here, for the tab badge.
   // Failure is silent: the tab still opens, and the page explains itself.
   useEffect(() => {
@@ -190,11 +218,25 @@ export default function Dashboard() {
       const fromModules = sectionsFromEnabledModules(ownerModules, merged)
       next = mergeModuleAndDiscoveredSections(discovered, fromModules)
     }
+    // Modules switched on in the page layout stay visible as tabs even with no
+    // rows, so the owner can add the first one instead of the tab vanishing.
+    if (layoutState.status === 'ready') {
+      const have = new Set(next.map((x) => x.key))
+      for (const m of layoutState.layout.modules) {
+        if (!m.enabled || m.admin_only) continue
+        const table = m.source_tables[0]
+        if (!table) continue
+        const key = TABLE_TO_API_KEY[table] || table
+        if (have.has(key)) continue
+        have.add(key)
+        next = [...next, { key, table, label: m.label || labelFor(key), icon: iconFor(key), kind: 'list', data: [], empty: true, fromModule: true, fromLayout: true }]
+      }
+    }
     return polishOwnerSections(next, {
       ownerVisibleTables: modulesApiAvailable ? ownerVisibleTables : null,
       tableFor,
     })
-  }, [discovered, ownerModules, merged, modulesApiAvailable, ownerVisibleTables])
+  }, [discovered, ownerModules, merged, modulesApiAvailable, ownerVisibleTables, layoutState])
 
   useEffect(() => {
     if (sections.length && !sections.some((s) => s.key === activeKey)) {
@@ -217,7 +259,11 @@ export default function Dashboard() {
   const activeColumns = active ? getColumns(tableFor(active.key) || active.key) : []
   const Custom = rendererFor(active, activeColumns)
 
+  const layoutTables = layoutState.status === 'ready' ? recommendedFromLayout(layoutState.layout) : null
+
   const clearOverlays = () => {
+    setShowOverview(false)
+    setShowPage(false)
     setShowSetup(false)
     setShowProfile(false)
     setAdding(false)
@@ -233,14 +279,24 @@ export default function Dashboard() {
   // Leaving the profile with unsaved edits asks first. Every way out is a click in the top bar or bottom nav, so one
   // capture-phase check covers them all; the Profile tab itself is the page you are already on.
   const guardUnsaved = (event) => {
-    if (!showProfile || !profileDirty) return
+    if (bypassGuard.current || !showProfile || !profileDirty) return
     const nav = event.target.closest?.('.bottom-nav, .topbar, .top-bar')
     const button = event.target.closest?.('button')
     if (!nav || !button || button.dataset.keepProfile) return
-    if (!window.confirm('You have unsaved changes to your business profile. Leave without saving?')) {
-      event.stopPropagation()
-      event.preventDefault()
-    }
+    event.stopPropagation()
+    event.preventDefault()
+    confirm({
+      title: 'Leave without saving?',
+      message: 'You have unsaved changes to your business profile. Leave without saving?',
+      confirmLabel: 'Leave',
+      cancelLabel: 'Stay and keep editing',
+      danger: true,
+    }).then((leave) => {
+      if (!leave) return
+      // Replay the click the owner meant, past the guard.
+      bypassGuard.current = true
+      try { button.click() } finally { bypassGuard.current = false }
+    })
   }
 
   return (
@@ -248,7 +304,7 @@ export default function Dashboard() {
       <TopBar
         businessName={entity?.name || businessName}
         sections={sections}
-        activeKey={showSetup || showProfile || adding || showCalendar || showFacts || showApps || showGhost || showStore || showPlatform || showAutomations ? null : activeKey}
+        activeKey={showOverview || showPage || showSetup || showProfile || adding || showCalendar || showFacts || showApps || showGhost || showStore || showPlatform || showAutomations ? null : activeKey}
         onSelect={(key) => {
           clearOverlays()
           setActiveKey(key)
@@ -279,8 +335,40 @@ export default function Dashboard() {
           Checking your data… {sweep.done}/{sweep.total}
         </div>
       )}
-      <MainContent empty={!showSetup && !showProfile && !adding && !showApps && !showGhost && !showStore && !showPlatform && !showAutomations && !showCalendar && !showFacts && sections.length === 0} onAdd={() => { clearOverlays(); setAdding(true) }}>
-        {showSetup ? (
+      <MainContent empty={!showOverview && !showPage && !showSetup && !showProfile && !adding && !showApps && !showGhost && !showStore && !showPlatform && !showAutomations && !showCalendar && !showFacts && sections.length === 0} onAdd={() => { clearOverlays(); setAdding(true) }}>
+        {showOverview ? (
+          <Overview
+            entity={entity}
+            businessName={businessName}
+            merged={merged}
+            sections={sections}
+            layoutState={layoutState}
+            tablesError={tablesError}
+            onOpen={(target) => {
+              clearOverlays()
+              if (target === 'profile') setShowProfile(true)
+              else if (target === 'page') setShowPage(true)
+              else if (target === 'setup') setShowSetup(true)
+              else if (sections.some((x) => x.key === target)) setActiveKey(target)
+              else setAdding(true)
+            }}
+          />
+        ) : showPage ? (
+          <PageBuilder
+            state={layoutState}
+            onLayoutChange={(layout) => setLayoutState({ status: 'ready', layout })}
+            onReload={() => setLayoutReloadKey((k) => k + 1)}
+            merged={merged}
+            sections={sections}
+            onChanged={() => setReloadKey((k) => k + 1)}
+            onOpenScreen={(target) => {
+              clearOverlays()
+              if (target === 'profile') setShowProfile(true)
+              if (target === 'calendar') setShowCalendar(true)
+              if (target === 'facts') setShowFacts(true)
+            }}
+          />
+        ) : showSetup ? (
           <Setup entity={entity || { slug: gcrSlug, name: businessName }} onOpen={(target) => {
             clearOverlays()
             if (target === 'profile') setShowProfile(true)
@@ -313,7 +401,8 @@ export default function Dashboard() {
           <AppStore />
         ) : adding ? (
           <AddSection
-            industry={entity?.entity_type}
+            industry={entity?.entity_type || layoutState.layout?.entityType}
+            layoutTables={layoutTables}
             allTables={allTables}
             activeKeys={sections.map((s) => s.key)}
             onCancel={() => setAdding(false)}
@@ -335,6 +424,7 @@ export default function Dashboard() {
         ) : active?.empty ? (
           <EmptyModulePanel
             section={active}
+            onChanged={() => setReloadKey((k) => k + 1)}
             onAdd={() => {
               clearOverlays()
               setAdding(true)
@@ -357,12 +447,16 @@ export default function Dashboard() {
         )}
       </MainContent>
       <BottomNav
+        onOverview={() => { clearOverlays(); setShowOverview(true) }}
+        overview={showOverview}
         onSetup={() => { clearOverlays(); setShowSetup(true) }}
         setup={showSetup}
+        onPage={() => { clearOverlays(); setShowPage(true) }}
+        page={showPage}
         onProfile={() => { clearOverlays(); setShowProfile(true) }}
         profile={showProfile}
         sections={sections}
-        activeKey={showSetup || showProfile || showApps || showGhost || showStore || showPlatform || showAutomations || showCalendar || showFacts ? null : activeKey}
+        activeKey={showOverview || showPage || showSetup || showProfile || showApps || showGhost || showStore || showPlatform || showAutomations || showCalendar || showFacts ? null : activeKey}
         onSelect={(key) => {
           clearOverlays()
           setActiveKey(key)

@@ -10,6 +10,7 @@ import {
 import { fetchAppStore, connectTool, refreshTool } from '../lib/appStore'
 import AvailabilityCalendar from '../components/AvailabilityCalendar'
 import UnitRates from '../components/UnitRates'
+import { useConfirm } from '../components/ConfirmDialog'
 
 /**
  * Owner Calendar — manage iCal import/export for every linked unit, and a
@@ -17,6 +18,7 @@ import UnitRates from '../components/UnitRates'
  * a clearly marked stub).
  */
 export default function Calendar() {
+  const confirm = useConfirm()
   const { gcrSlug, ownedSlugs, selectOwnerSlug } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -91,7 +93,7 @@ export default function Calendar() {
   }
 
   async function onRemove(unitSlug, feedId) {
-    if (!confirm('Remove this calendar feed? The dates it closed will open up again.')) return
+    if (!(await confirm({ title: 'Remove this feed?', message: 'Remove this calendar feed? The dates it closed will open up again.', confirmLabel: 'Remove feed', danger: true }))) return
     setBusy(`rm-${feedId}`)
     setError('')
     try {

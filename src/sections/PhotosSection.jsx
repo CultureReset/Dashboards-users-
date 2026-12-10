@@ -7,6 +7,7 @@ import {
   queueReducer,
   queueSummary,
 } from '../lib/photoUpload'
+import { useConfirm } from '../components/ConfirmDialog'
 import { prepareForUpload } from '../lib/shrinkImage'
 import {
   listPhotos,
@@ -25,6 +26,7 @@ import {
 let nextId = 1
 
 export default function PhotosSection() {
+  const confirm = useConfirm()
   const [photos, setPhotos] = useState([])
   const [status, setStatus] = useState('loading') // loading | ready | error
   const [loadError, setLoadError] = useState('')
@@ -129,8 +131,8 @@ export default function PhotosSection() {
 
   const makeCover = (p) => change(p.id, () => setCoverPhoto(p.id), 'Cover photo changed.')
 
-  const remove = (p) => {
-    if (!window.confirm('Delete this photo permanently? Guests will stop seeing it.')) return
+  const remove = async (p) => {
+    if (!(await confirm({ title: 'Delete this photo?', message: 'Delete this photo permanently? Guests will stop seeing it.', confirmLabel: 'Delete photo', danger: true }))) return
     return change(p.id, () => deletePhoto(p.id), 'Photo deleted.')
   }
 

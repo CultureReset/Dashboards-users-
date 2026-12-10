@@ -1,8 +1,21 @@
 import { fmtTime, money } from '../lib/format'
+import EmptyState from '../components/EmptyState'
 
-export default function EventsSection({ entity }) {
-  const events = (entity.events || []).filter((e) => e.is_active !== false)
-  if (!events.length) return null
+export default function EventsSection({ entity, onChanged }) {
+  const all = entity.events || []
+  const events = all.filter((e) => e.is_active !== false)
+  if (!events.length) {
+    return (
+      <EmptyState
+        label="Events"
+        noun="event"
+        table="entity_events"
+        hiddenCount={all.length}
+        reason={all.length ? 'They are switched off, so the Events block is missing from your public page. Turn one back on to show it.' : 'The Events block is missing from your public page until you add one.'}
+        onChanged={onChanged}
+      />
+    )
+  }
   const sorted = [...events].sort((a, b) => (a.event_date || '').localeCompare(b.event_date || ''))
 
   return (
