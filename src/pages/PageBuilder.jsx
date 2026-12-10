@@ -44,7 +44,7 @@ export default function PageBuilder({
   const modules = layout?.modules || []
   const enabled = useMemo(() => modules.filter((m) => m.enabled), [modules])
   const catalog = useMemo(() => modules.filter((m) => !m.enabled), [modules])
-  const previewUrl = layout?.publicUrl || (gcrSlug ? `${PUBLIC_SITE_BASE}/${encodeURIComponent(gcrSlug)}` : null)
+  const previewUrl = layout?.publicUrl || (gcrSlug ? `${PUBLIC_SITE_BASE}/business/${encodeURIComponent(gcrSlug)}` : null)
 
   if (state.status === 'loading') {
     return (
