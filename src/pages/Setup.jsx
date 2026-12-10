@@ -62,7 +62,7 @@ export default function Setup({ entity, onOpen }) {
             <h3>{card.title}</h3>
             <p className="setup-guide-status" role="status">{card.status}</p>
             <p>{card.text}</p>
-            {status[card.key]?.error && <p className="auth-error">{status[card.key].error}</p>}
+            {status[card.key]?.error && <p className="auth-error" role="alert">{status[card.key].error}</p>}
             <button type="button" className="primary" onClick={() => onOpen(card.key)}>{card.action}</button>
           </article>
         ))}

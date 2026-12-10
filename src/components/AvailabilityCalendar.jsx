@@ -24,7 +24,12 @@ const STATUS = {
 }
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
+// The owner's calendar day, not UTC's: after 6 pm on the Gulf Coast UTC is already tomorrow.
+const todayIso = () => {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 const monthOf = (iso) => iso.slice(0, 7)
 const shiftMonth = (month, delta) => {
   const [y, m] = month.split('-').map(Number)

@@ -2,9 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import { formatCount } from '../lib/visitors'
 import { fetchVisitorSummary } from '../lib/visitorsApi'
 import { computeOverview } from '../lib/overview'
+import { api } from '../lib/apiClient'
+import endpoints from '../lib/endpoints'
 
 // Home screen. Built only from what the dashboard already loaded; no calls.
-export default function Overview({ entity, businessName, merged, sections, layoutState, tablesError, onOpen }) {
+export default function Overview({ entity: listing, businessName, merged, sections, layoutState, tablesError, onOpen }) {
+  // The public listing 404s while a business is hidden (every new sign-up), so the checklist reads the owner's own
+  // profile row instead; the public listing only fills gaps.
+  const [profile, setProfile] = useState(null)
+  useEffect(() => {
+    let live = true
+    api.get(endpoints.business.profile()).then((d) => { if (live) setProfile(d?.profile || null) }).catch(() => {})
+    return () => { live = false }
+  }, [])
+  const entity = useMemo(() => (profile || listing ? { ...listing, ...profile } : null), [listing, profile])
   const layout = layoutState?.status === 'ready' ? layoutState.layout : null
   const data = useMemo(
     () => computeOverview({ entity, merged, sections, layout }),

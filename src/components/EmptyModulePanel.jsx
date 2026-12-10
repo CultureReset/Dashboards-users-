@@ -17,7 +17,7 @@ export default function EmptyModulePanel({ section, onAdd, onChanged }) {
   return (
     <EmptyState
       label={label}
-      noun={label.toLowerCase().replace(/s$/, '')}
+      noun={/^team$/i.test(label) ? 'team member' : label.toLowerCase().replace(/ies$/, 'y').replace(/([^s])s$/, '$1')}
       table={table || null}
       canAdd={!GUEST_WRITTEN.has(table)}
       reason={GUEST_WRITTEN.has(table) ? `${why} Reviews come from your guests; you can reply once they arrive.` : why}

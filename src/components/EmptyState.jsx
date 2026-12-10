@@ -29,6 +29,7 @@ export default function EmptyState({
 }) {
   const [adding, setAdding] = useState(false)
   const thing = noun || String(label || 'item').toLowerCase()
+  const plural = /[^aeiou]y$/.test(thing) ? `${thing.slice(0, -1)}ies` : `${thing}s`
   const editable = table ? getColumns(table).filter(isEditableColumn).length > 0 : false
 
   if (adding && table) {
@@ -56,8 +57,8 @@ export default function EmptyState({
       <h2>{label}</h2>
       <p className="empty-state-title">
         {hiddenCount > 0
-          ? `All ${hiddenCount} ${thing}${hiddenCount === 1 ? ' is' : 's are'} hidden from guests.`
-          : `No ${thing}s yet.`}
+          ? `All ${hiddenCount} ${hiddenCount === 1 ? `${thing} is` : `${plural} are`} hidden from guests.`
+          : `No ${plural} yet.`}
       </p>
       {reason && <p className="claim-sub">{reason}</p>}
       {canAdd && (table || onAdd) && (

@@ -76,7 +76,9 @@ const PRESETS = {
       'start_time', 'end_time', 'start_date', 'end_date', 'image_url', 'is_active'],
     required: ['special_name'],
   },
-  faqs: { fields: ['question', 'answer', 'category', 'sort_order'], required: [] },
+  faqs: { fields: ['question', 'answer', 'category', 'sort_order'], required: ['question', 'answer'] },
+  // category_id is an internal id the owner cannot know, so it is not offered.
+  service_menu: { fields: ['name', 'description', 'price', 'duration_minutes', 'sort_order'], required: ['name'] },
   entity_policies: {
     fields: ['policy_type', 'content'],
     required: ['policy_type', 'content'],

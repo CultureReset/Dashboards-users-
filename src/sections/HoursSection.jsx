@@ -67,7 +67,8 @@ export default function HoursSection({ entity, onChanged }) {
         const r = existing[0]
         if (r) {
           const unchanged = !!r.is_closed === !!values.is_closed && hhmm(r.opens_at) === (values.opens_at || '') && hhmm(r.closes_at) === (values.closes_at || '')
-          if (!unchanged && !empty) await updateRow('entity_hours', r.id, values)
+          // An existing day whose times were cleared is still a change (it stops being closed / loses its times).
+          if (!unchanged) await updateRow('entity_hours', r.id, values)
         } else if (!empty) {
           await createRow('entity_hours', { day_of_week: d, hours_type: 'regular', ...values })
         }

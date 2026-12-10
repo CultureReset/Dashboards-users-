@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { buildCatalog } from '../lib/sectionCatalog'
 import { getColumns, isEditableColumn } from '../lib/schemaDiscovery'
 import RowEditor from './RowEditor'
+import PhotosSection from '../sections/PhotosSection'
 import { createRow } from '../lib/writeEntityData'
 import { recommendedTables } from '../lib/setupGuide'
 
@@ -40,6 +41,19 @@ export default function AddSection({ allTables, activeKeys, onDone, onCancel, in
   }, [catalog, query, advanced, recommended])
 
   const total = catalog.reduce((n, g) => n + g.entries.length, 0)
+
+  // Photos are uploaded, not typed: the uploader has no raw URL/flag form, so offer it directly.
+  if (picked?.table === 'entity_photos') {
+    return (
+      <>
+        <PhotosSection />
+        <div className="section-tools">
+          <button type="button" className="primary" onClick={() => onDone?.(picked.table)}>Done</button>
+          <button type="button" onClick={() => setPicked(null)}>Back to sections</button>
+        </div>
+      </>
+    )
+  }
 
   if (picked) {
     const editable = getColumns(picked.table).filter(isEditableColumn)

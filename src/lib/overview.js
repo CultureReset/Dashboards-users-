@@ -19,7 +19,7 @@ export function computeOverview({ entity, merged = {}, sections = [], layout = n
     ['about', 'About / description', has(e.description) || has(e.about) || has(e.short_description) || has(e.tagline)],
     ['phone', 'Phone number', has(e.phone)],
     ['website', 'Website', has(e.website) || has(e.website_url)],
-    ['address', 'Address', has(e.address) || has(e.address_line1) || has(e.street_address) || has(e.city)],
+    ['address', 'Address', has(e.address) || has(e.address_line1) || has(e.address_line_1) || has(e.street_address) || has(e.city)],
   ]
   for (const [id, label, done] of profileChecks) {
     checks.push({ id, label, done, target: 'profile', hint: `Add your ${label.toLowerCase()} in Profile.` })

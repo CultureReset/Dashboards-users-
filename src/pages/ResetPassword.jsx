@@ -69,7 +69,7 @@ export default function ResetPassword({ accessToken, onDone }) {
             required
           />
         </label>
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>
           {busy ? 'Saving…' : 'Save password'}
         </button>

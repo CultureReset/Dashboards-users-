@@ -51,7 +51,7 @@ export default function BusinessPicker() {
           autoFocus
         />
 
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
         {loading && <p className="claim-status">Loading…</p>}
 
         <ul className="picker-list">

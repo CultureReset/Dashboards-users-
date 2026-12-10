@@ -134,7 +134,7 @@ export default function AcceptInvite({ token, onDone }) {
             ))}
           </div>
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
           <button
             type="button"
@@ -198,7 +198,7 @@ export default function AcceptInvite({ token, onDone }) {
           />
         </label>
 
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
 
         <button type="submit">Continue</button>
       </form>

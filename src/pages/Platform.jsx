@@ -68,7 +68,7 @@ export default function Platform() {
         <p className="claim-sub">This tab uses the Paperclip sign-in. The rest of the dashboard does not.</p>
         <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" required />
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" required />
-        {error ? <p className="auth-error">{error}</p> : null}
+        {error ? <p className="auth-error" role="alert">{error}</p> : null}
         <button className="primary" type="submit">Sign in</button>
       </form>
     )
@@ -77,7 +77,7 @@ export default function Platform() {
   return (
     <section className="panel">
       <h2>Platform</h2>
-      {error ? <p className="auth-error">{error}</p> : null}
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
       {companies.length > 1 ? (
         <select value={companyId} onChange={async (event) => {
           setCompanyId(event.target.value)

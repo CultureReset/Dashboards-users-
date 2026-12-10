@@ -130,6 +130,7 @@ export default function Calendar() {
   }
 
   async function onRotate(unitSlug) {
+    if (!(await confirm({ title: 'Make a new calendar link?', message: 'The current link stops working. Airbnb, VRBO or Google will keep showing old dates until you paste the new link into each of them.', confirmLabel: 'Make new link', danger: true }))) return
     setBusy(`rot-${unitSlug}`)
     setError('')
     try {
@@ -185,7 +186,7 @@ export default function Calendar() {
         </p>
       </header>
 
-      {error ? <p className="auth-error">{error}</p> : null}
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
 
       {(ownedSlugs?.length > 1 || editableUnits.length > 1) && (
         <label className="calendar-slug-picker">
@@ -321,6 +322,9 @@ export default function Calendar() {
           <label>
             iCal URL
             <input
+              type="url"
+              inputMode="url"
+              autoCapitalize="none"
               value={form.url}
               onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
               placeholder="https://…"

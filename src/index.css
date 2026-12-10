@@ -1442,3 +1442,6 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 @media (min-width: 700px) { .visitors-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .visitors, .visitors-pages, .visitors-pages li, .visitors-bars li { min-width: 0; }
 .visitors-pages li strong { flex: none; }
+
+/* An unbroken long name or word must wrap, not push the page sideways. */
+h1, h2, h3, .topbar-brand, .overview-hints span, .manage-label, .admin-banner span { overflow-wrap: anywhere; min-width: 0; }

@@ -159,7 +159,7 @@ export default function SignUp({ onBack, onClaim }) {
                 required
               />
             </label>
-            {error && <p className="auth-error">{error}</p>}
+            {error && <p className="auth-error" role="alert">{error}</p>}
             <button type="submit">Continue</button>
             <button type="button" className="auth-switch" onClick={onBack}>
               Already have a login? Sign in
@@ -228,7 +228,7 @@ export default function SignUp({ onBack, onClaim }) {
               />
             </label>
 
-            {error && <p className="auth-error">{error}</p>}
+            {error && <p className="auth-error" role="alert">{error}</p>}
             <button type="submit">Continue</button>
             <button type="button" className="auth-switch" onClick={() => go('account')}>
               Back
@@ -288,7 +288,7 @@ export default function SignUp({ onBack, onClaim }) {
                 </p>
               </div>
             )}
-            {error && <p className="auth-error">{error}</p>}
+            {error && <p className="auth-error" role="alert">{error}</p>}
 
             <button
               type="button"

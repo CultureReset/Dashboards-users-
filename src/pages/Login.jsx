@@ -199,7 +199,7 @@ export default function Login({ onClaim, onSignUp, notice }) {
               autoFocus
             />
           </label>
-          {error && <p className="auth-error">{error}</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
           <button type="submit" disabled={busy}>
             {busy ? 'Sending…' : 'Send reset link'}
           </button>
@@ -242,7 +242,7 @@ export default function Login({ onClaim, onSignUp, notice }) {
             required
           />
         </label>
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>

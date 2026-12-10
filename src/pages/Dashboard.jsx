@@ -73,10 +73,13 @@ export default function Dashboard() {
   const [layoutReloadKey, setLayoutReloadKey] = useState(0)
   const [showProfile, setShowProfile] = useState(false)
   const [profileDirty, setProfileDirty] = useState(false)
+  const [savedName, setSavedName] = useState(null) // name just saved in Profile; the public listing may not exist (hidden) or be cached
   const [automationsCount, setAutomationsCount] = useState(0)
   const [ownerModules, setOwnerModules] = useState([])
   const [ownerVisibleTables, setOwnerVisibleTables] = useState(null)
   const [modulesApiAvailable, setModulesApiAvailable] = useState(false)
+
+  useEffect(() => { setSavedName(null) }, [gcrSlug])
 
   const refreshAll = useCallback(() => {
     setReloadKey((k) => k + 1)
@@ -240,11 +243,20 @@ export default function Dashboard() {
     })
   }, [discovered, ownerModules, merged, modulesApiAvailable, ownerVisibleTables, layoutState])
 
+  // A section just created from Add is not in the list until the refresh lands; keep it selected meanwhile (with a
+  // time limit so a key that never appears cannot leave a blank page).
+  const [pendingKey, setPendingKey] = useState(null)
   useEffect(() => {
+    if (!pendingKey) return undefined
+    const t = setTimeout(() => setPendingKey(null), 8000)
+    return () => clearTimeout(t)
+  }, [pendingKey])
+  useEffect(() => {
+    if (pendingKey && pendingKey === activeKey && !sections.some((s) => s.key === activeKey)) return
     if (sections.length && !sections.some((s) => s.key === activeKey)) {
       setActiveKey(sections[0].key)
     }
-  }, [sections, activeKey])
+  }, [sections, activeKey, pendingKey])
 
   if (loading) {
     return (
@@ -305,7 +317,7 @@ export default function Dashboard() {
   return (
     <div className="dashboard-shell" onClickCapture={guardUnsaved}>
       <TopBar
-        businessName={entity?.name || businessName}
+        businessName={savedName || entity?.name || businessName}
         sections={sections}
         activeKey={showOverview || showPage || showSetup || showProfile || adding || showCalendar || showVisitors || showFacts || showApps || showGhost || showStore || showPlatform || showAutomations ? null : activeKey}
         onSelect={(key) => {
@@ -387,7 +399,10 @@ export default function Dashboard() {
         ) : showProfile ? (
           <BusinessProfile onDirtyChange={setProfileDirty} onSaved={(profile) => {
             // The public listing is cached, so re-fetching it now would show the old name. Reflect the new one directly.
-            if (profile?.name) setEntity((e) => (e ? { ...e, name: profile.name } : e))
+            if (profile?.name) {
+              setSavedName(profile.name)
+              setEntity((e) => (e ? { ...e, name: profile.name } : e))
+            }
           }} />
         ) : showVisitors ? (
           <Visitors />
@@ -416,6 +431,7 @@ export default function Dashboard() {
               setAdding(false)
               // The new row makes this table a section on the next pass.
               setActiveKey(TABLE_TO_API_KEY[table] || table)
+              setPendingKey(TABLE_TO_API_KEY[table] || table)
               refreshAll()
             }}
           />

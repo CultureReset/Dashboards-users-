@@ -67,19 +67,30 @@ export function toForm(profile, editable) {
   return form
 }
 
+function isHttpUrl(s) {
+  try { return /^https?:$/.test(new URL(s).protocol) } catch { return false }
+}
+
 /** One field's string -> the value the API takes, or an error. Same rules as lib/businessProfile.js in the API. */
 export function parseField(col, raw) {
   let s = String(raw ?? '')
   if (col.type !== 'boolean') s = s.trim()
-  if (s === '') return { value: null }
+  if (s === '') return col.name === 'name' ? { error: 'Your business name cannot be empty.' } : { value: null }
   if (col.type === 'boolean') return s === 'true' || s === 'false' ? { value: s === 'true' } : { error: 'Choose Yes, No or Not set.' }
   if (col.type === 'number' || col.type === 'integer') {
     const n = Number(s)
     if (!Number.isFinite(n)) return { error: 'Must be a number.' }
     if (col.type === 'integer' && !Number.isInteger(n)) return { error: 'Must be a whole number.' }
+    if (col.name === 'latitude' && Math.abs(n) > 90) return { error: 'Latitude must be between -90 and 90.' }
+    if (col.name === 'longitude' && Math.abs(n) > 180) return { error: 'Longitude must be between -180 and 180.' }
+    if (n < 0 && !/^(latitude|longitude)$/.test(col.name)) return { error: 'Cannot be negative.' }
     return { value: n }
   }
   if (s.length > MAX_TEXT) return { error: `Too long (limit ${MAX_TEXT} characters).` }
+  const kind = kindOf(col)
+  if (kind === 'url' && !isHttpUrl(s)) return { error: 'Enter a full web address starting with http:// or https://.' }
+  if (kind === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) return { error: 'Enter a valid email address.' }
+  if (kind === 'tel' && !(/^[+\d\s().-]+$/.test(s) && s.replace(/\D/g, '').length >= 7)) return { error: 'Enter a valid phone number.' }
   return { value: s }
 }
 
@@ -92,6 +103,9 @@ export function diffProfile(editable, profile, form) {
   const errors = {}
   for (const col of editable || []) {
     if (!(col.name in form)) continue
+    // Untouched fields are never validated: stored data that predates these rules must not block a save.
+    const loaded = profile?.[col.name]
+    if (form[col.name] === (loaded === null || loaded === undefined ? '' : String(loaded))) continue
     const next = parseField(col, form[col.name])
     if (next.error) { errors[col.name] = next.error; continue }
     const before = profile?.[col.name]

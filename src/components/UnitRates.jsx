@@ -110,6 +110,9 @@ export default function UnitRates() {
       const all = await fetchRows(TABLE)
       setRows(all.filter((r) => r.id != null))
     } catch (err) {
+      // The API refuses this table (403) or does not have it (404/405) for a business that has no bookable units.
+      // That is "nothing to price", not a failure to retry.
+      if ([403, 404, 405].includes(err?.status)) { setRows([]); return }
       setRows(null)
       setError(err.message || 'Could not load your units.')
     }

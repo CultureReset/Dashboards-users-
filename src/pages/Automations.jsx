@@ -49,7 +49,7 @@ export default function Automations({ onCountChange }) {
         {updates > 0 && <> <b>{updates} update{updates === 1 ? '' : 's'} waiting.</b></>}
       </p>
 
-      {error && <p className="auth-error">{error}</p>}
+      {error && <p className="auth-error" role="alert">{error}</p>}
 
       {items.length === 0 && !error && (
         <p className="claim-empty">Nothing has been set up for you yet. When something is, it appears here.</p>
@@ -200,7 +200,7 @@ function AutomationCard({ automation: a, onChanged }) {
         </div>
       </div>
 
-      {error && <p className="auth-error">{error}</p>}
+      {error && <p className="auth-error" role="alert">{error}</p>}
 
       {lastResult && (
         <div className="auto-result">

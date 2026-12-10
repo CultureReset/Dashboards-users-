@@ -107,7 +107,7 @@ export default function Visitors() {
       {status === 'error' && (
         <div className="visitors-state" role="alert">
           <strong>Could not load visitor stats</strong>
-          <p className="auth-error">{state.error}</p>
+          <p className="auth-error" role="alert">{state.error}</p>
           <button type="button" className="secondary" onClick={retry}>Try again</button>
         </div>
       )}
