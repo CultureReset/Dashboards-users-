@@ -25,7 +25,7 @@ export default function EditableSection({ section, onChanged, children }) {
   // section.key is whatever the payload called this domain; writes need the
   // table it actually lives in. null means the API assembled it and there is
   // nothing to write back to.
-  const table = tableFor(section.key)
+  const table = section.table || tableFor(section.key)
   const isList = section.kind === 'list' && !!table && !NOT_AUTHORED.has(table)
 
   async function save(values) {

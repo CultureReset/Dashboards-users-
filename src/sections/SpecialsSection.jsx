@@ -1,3 +1,13 @@
+// `days` arrives as an array, a JSON string ("[]", "[\"Mon\"]") or plain text.
+function daysText(days) {
+  let v = days
+  if (typeof v === 'string') {
+    const t = v.trim()
+    if (t.startsWith('[')) { try { v = JSON.parse(t) } catch { return t } } else return t
+  }
+  return Array.isArray(v) ? v.filter(Boolean).join(', ') : ''
+}
+
 export default function SpecialsSection({ entity }) {
   const specials = (entity.specials || []).filter((s) => s.is_active !== false)
   if (!specials.length) return null
@@ -14,7 +24,7 @@ export default function SpecialsSection({ entity }) {
                 `${s.discount_value}${s.discount_type === 'percent' ? '% off' : ' off'}`}
             </span>
           )}
-          {s.days && <span>{s.days}</span>}
+          {daysText(s.days) && <span>{daysText(s.days)}</span>}
           {s.description && <p>{s.description}</p>}
         </div>
       ))}

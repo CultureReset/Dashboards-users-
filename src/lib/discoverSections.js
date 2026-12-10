@@ -11,8 +11,12 @@ import { isInternal } from './sectionCatalog.js'
 // attached to the business's slug that comes back with data becomes a
 // section — including tables added to the API later, with no change here.
 
+// Where a section's rows live in a different table than its key suggests.
+export const TABLE_OVERRIDES = '__tables'
+
 // Keys that are metadata/relationships rather than a business data section.
 const NOT_A_SECTION = new Set([
+  TABLE_OVERRIDES,
   'id',
   'slug',
   'created_at',
@@ -40,6 +44,7 @@ const LABEL_OVERRIDES = {
   sections: 'Offerings',
   offerings: 'Trips & packages',
   faqs: 'FAQs',
+  entity_faqs: 'FAQs',
   industry_facts: 'Details',
   secondary_hours: 'Other Hours',
   whats_included: "What's Included",
@@ -89,6 +94,7 @@ const ICONS = {
   specials: '🏷️',
   reviews: '⭐',
   faqs: '❓',
+  entity_faqs: '❓',
   policies: '📄',
   sections: '📦',
   offerings: '📦',
@@ -149,6 +155,18 @@ function hasData(value) {
  */
 export function mergeEntitySources(entity, tableRows = {}) {
   const merged = { ...entity }
+  // The public listing merges `faqs` and `entity_faqs` into one `faqs` list.
+  // A business keeps its FAQs in one of the two; when that is entity_faqs, the
+  // merged copy would be edited against the wrong table (404) and show twice.
+  // So the owner's entity_faqs rows become the one FAQs section, written back
+  // to entity_faqs (see TABLE_OVERRIDES / section.table).
+  const faqsFromEntityTable = hasData(tableRows.entity_faqs) && !hasData(tableRows.faqs)
+  if (faqsFromEntityTable) {
+    merged.faqs = editableRows(tableRows.entity_faqs)
+    merged[TABLE_OVERRIDES] = { ...(merged[TABLE_OVERRIDES] || {}), faqs: 'entity_faqs' }
+    tableRows = { ...tableRows }
+    delete tableRows.entity_faqs
+  }
   for (const [table, rows] of Object.entries(tableRows)) {
     if (NESTED_IN_PARENT.has(table)) continue
     // Machinery swept straight out of the database. Verified against a live
@@ -218,6 +236,12 @@ function nestOwnItems(merged, tableRows) {
       if (!bySection.has(child.section_id)) bySection.set(child.section_id, [])
       bySection.get(child.section_id).push(child)
     }
+    // An item whose section_id names a section that no longer exists would
+    // otherwise be invisible and uneditable; treat it as unsorted.
+    const parentIds = new Set(parents.map((p) => p?.id))
+    for (const [sid, items] of bySection) {
+      if (!parentIds.has(sid)) { unsorted.push(...items); bySection.delete(sid) }
+    }
     out[parentKey] = parents.map((parent) => {
       const publicById = new Map((parent.items || []).map((i) => [i.id, i]))
       const own = (bySection.get(parent.id) || [])
@@ -270,5 +294,6 @@ export function discoverSections(entity) {
       icon: iconFor(key),
       kind: Array.isArray(entity[key]) ? 'list' : 'record',
       data: entity[key],
+      table: entity[TABLE_OVERRIDES]?.[key] || undefined,
     }))
 }
