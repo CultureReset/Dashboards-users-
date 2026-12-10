@@ -9,7 +9,7 @@ The business-owner dashboard for Gulf Coast Radar (GCR): a phone-first React/Vit
 - A public link page for guests (`?page=link&slug=<slug>`) with no session.
 
 ## Status
-Active. Pull requests are merged up to #33. The latest changes (2026-12-01) scope pilot owner provisioning to one exact slug and retire the shared-password option; before that, in mid-November, came the business profile, photos, guest-question and per-unit-rate work. Deployed on Vercel.
+Active. Pull requests are merged up to #37. On 2026-12-10 `npm run lint`, `npm run check` and `npm run build` all pass; nothing here has been exercised against production with a real login. The live database has only 1 owner login (`entity_owners`), so most businesses cannot sign in until accounts are provisioned. The latest changes (2026-12-01) scope pilot owner provisioning to one exact slug and retire the shared-password option; before that, in mid-November, came the business profile, photos, guest-question and per-unit-rate work. Deployed on Vercel.
 
 ## Where it fits
 A front end only. Data and auth come from gcr-api-clean (hosted API); the browser never opens the database. Paperclip (:3100) is reached through a same-origin proxy for the Platform and Store screens. Ghost boxes are not contacted directly: the page queues a request at `/api/nodes` and the box pulls it over its own outbound connection. Sibling of Admin-dashboard-main (operator side) and part of the GCR product, with the A NEXT GENT (NODE) box reached only through that queue and Paperclip.
