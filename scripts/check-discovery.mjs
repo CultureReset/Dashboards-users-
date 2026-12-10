@@ -114,8 +114,8 @@ check('entity_hours does not become a second Hours section',
   `got: ${mergedKeys.join(', ')}`)
 check('entity_photos does not become a second Photos section',
   !mergedKeys.includes('entity_photos'))
-check('the API version of hours survives the merge',
-  mergeEntitySources(restaurant, swept).hours[0].id === 1)
+check('the owners own hours rows replace the cached public copy',
+  mergeEntitySources(restaurant, swept).hours[0].id === 99)
 // The public payload selects hours and tags without ids. Swept rows have them,
 // and without them every Edit button on the section is disabled.
 const idless = mergeEntitySources(

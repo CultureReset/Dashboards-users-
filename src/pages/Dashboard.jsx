@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { fetchEntity } from '../lib/gcrApi'
 import { fetchEntityTables, getColumns } from '../lib/schemaDiscovery'
@@ -39,6 +39,10 @@ export default function Dashboard() {
   const [tableRows, setTableRows] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [tablesError, setTablesError] = useState('')
+  // The full-page spinner is for the first load of a business. After an edit
+  // the data refreshes quietly; blanking the page threw away the open editor.
+  const loadedSlug = useRef(null)
   const [sweep, setSweep] = useState(null) // { done, total } while scanning
   const [activeKey, setActiveKey] = useState(null)
   const [reloadKey, setReloadKey] = useState(0) // bumped after an edit saves
@@ -68,7 +72,7 @@ export default function Dashboard() {
   // The API payload — richest source for the domains it covers.
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    if (loadedSlug.current !== gcrSlug) setLoading(true)
     setError('')
     fetchEntity(gcrSlug)
       .then((data) => {
@@ -84,7 +88,10 @@ export default function Dashboard() {
         setError(err?.status === 404 ? 'hidden' : err.message || 'Could not load your listing.')
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          loadedSlug.current = gcrSlug
+          setLoading(false)
+        }
       })
     return () => {
       cancelled = true
@@ -116,6 +123,7 @@ export default function Dashboard() {
 
     const cached = readTableCache(gcrSlug)
     if (cached) setTableRows(cached)
+    setTablesError('')
 
     ;(async () => {
       try {
@@ -139,8 +147,11 @@ export default function Dashboard() {
         // …then replace wholesale, which is what drops tables that no longer
         // exist or no longer have data for this business.
         if (!cancelled) setTableRows(fresh)
-      } catch {
-        // Discovery is additive — if it fails the API-backed sections still work.
+      } catch (err) {
+        // The public listing may still fill the page, but the owner's own rows
+        // (and every edit button) come from here. Say so instead of showing a
+        // dashboard that quietly lacks half its sections.
+        if (!cancelled) setTablesError(err?.message || 'Could not load your sections.')
       } finally {
         if (!cancelled) setSweep(null)
       }
@@ -255,6 +266,14 @@ export default function Dashboard() {
           )}
         </div>
       )}
+      {tablesError && (
+        <div className="sweep-status listing-status" role="alert">
+          Your sections could not be loaded ({tablesError}). What you see may be incomplete.
+          <button type="button" className="secondary" onClick={() => setReloadKey((k) => k + 1)}>
+            Try again
+          </button>
+        </div>
+      )}
       {sweep && (
         <div className="sweep-status">
           Checking your data… {sweep.done}/{sweep.total}
@@ -329,7 +348,7 @@ export default function Dashboard() {
               onChanged={() => setReloadKey((k) => k + 1)}
             >
               {Custom ? (
-                <Custom entity={merged} section={active} columns={activeColumns} />
+                <Custom entity={merged} section={active} columns={activeColumns} onChanged={() => setReloadKey((k) => k + 1)} />
               ) : (
                 <GenericSection entity={merged} section={active} />
               )}

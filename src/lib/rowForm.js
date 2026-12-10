@@ -24,9 +24,26 @@ export function kindOf(col) {
 
 const isPlainList = (v) => Array.isArray(v) && v.every((x) => x === null || typeof x !== 'object')
 
+const isTimestamp = (col) => /timestamp/.test(String(col?.format || ''))
+const isTimeOfDay = (col) => /^time\b/.test(String(col?.format || '')) && !isTimestamp(col)
+
+const pad = (n) => String(n).padStart(2, '0')
+
+/** A stored ISO instant as the `YYYY-MM-DDTHH:mm` an <input type=datetime-local> reads, in local time. */
+export function toLocalInput(value) {
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 /** The form's string for a stored value. */
 export function toField(col, value) {
   if (value === null || value === undefined) return ''
+  // Without this a datetime-local input shows blank for every stored timestamp
+  // (it rejects "...+00:00"), so editing a row silently looked like clearing it.
+  if (isTimestamp(col)) return toLocalInput(value)
+  // "17:00:00" -> "17:00", so a time the owner did not touch is not a change.
+  if (isTimeOfDay(col) && typeof value === 'string') return value.slice(0, 5)
   const kind = kindOf(col)
   if (kind === 'array') {
     // A list of plain values is one per line. A list of objects is JSON.
@@ -55,6 +72,12 @@ export function fromField(col, raw) {
   const text = typeof raw === 'string' ? raw : String(raw)
 
   if (kind === 'boolean') return { value: text === 'true' }
+
+  if (isTimestamp(col)) {
+    const d = new Date(text)
+    if (Number.isNaN(d.getTime())) return { error: `${label} is not a valid date and time.` }
+    return { value: d.toISOString() }
+  }
 
   if (kind === 'integer' || kind === 'number') {
     const n = Number(text)
@@ -95,7 +118,11 @@ export function fromField(col, raw) {
   return { value: text }
 }
 
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+const same = (a, b, col) => {
+  if (col && isTimeOfDay(col) && typeof a === 'string' && typeof b === 'string') return a.slice(0, 5) === b.slice(0, 5)
+  if (col && isTimestamp(col) && a && b) return new Date(a).getTime() === new Date(b).getTime()
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+}
 
 /**
  * What to send. Only the fields the owner actually changed, so a column the
@@ -114,7 +141,7 @@ export function buildPayload(columns, fields, original) {
       continue
     }
     if (original) {
-      if (!same(result.value, original[col.name])) values[col.name] = result.value
+      if (!same(result.value, original[col.name], col)) values[col.name] = result.value
     } else if (result.value !== null) {
       values[col.name] = result.value
     }

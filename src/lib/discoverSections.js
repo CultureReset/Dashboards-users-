@@ -174,23 +174,69 @@ export function mergeEntitySources(entity, tableRows = {}) {
     const apiKey = TABLE_TO_API_KEY[table]
     const key = apiKey && hasData(merged[apiKey]) ? apiKey : table
     if (hasData(merged[key])) {
-      // The API already supplied a richer version — unless it left out the row
-      // ids. The public payload selects hours and tags without `id`, which made
-      // every Edit button on those sections dead. The swept rows are the same
-      // table with ids, so they are the ones an owner can edit.
+      // The owner's own rows (read with the session, every id present, never
+      // cached) replace the public listing's copy. The public listing is
+      // cached for a couple of minutes and can omit ids, so keeping it made a
+      // just-saved edit look as if it had been dropped. Where the public rows
+      // carry nested `items` (menus, offerings) those are kept by id; the
+      // items themselves are re-nested from the owner's item rows below.
       const current = editableRows(rows)
-      if (!lacksIds(merged[key]) || !current.length) continue
-      merged[key] = current
+      if (!current.length) continue
+      const publicRows = Array.isArray(merged[key]) ? merged[key] : []
+      const publicById = new Map(publicRows.filter((r) => r?.id != null).map((r) => [r.id, r]))
+      merged[key] = current.map((row) => {
+        const pub = publicById.get(row.id)
+        return pub && Array.isArray(pub.items) && !Array.isArray(row.items) ? { ...row, items: pub.items } : row
+      })
       continue
     }
     merged[apiKey || table] = rows
   }
-  return merged
+  return nestOwnItems(merged, tableRows)
 }
 
-/** API rows that can't be written back: a list where no row carries an id. */
-function lacksIds(value) {
-  return Array.isArray(value) && value.length > 0 && value.every((row) => row?.id == null)
+// Section row key (as it sits in the merged payload) → [child table, how the
+// child points at its parent].
+const ITEM_TABLES = {
+  menu_sections: 'menu_items',
+  drink_sections: 'drink_items',
+  happy_hour_sections: 'happy_hour_items',
+  sections: 'entity_section_items',
+}
+
+/**
+ * Put each section's own item rows inside it.
+ *
+ * The public listing nests items itself, but only for listings that are live,
+ * from a cache, and without every row an owner may edit. A hidden listing (a
+ * new sign-up) gets sections and no items at all, so its menu looked empty and
+ * nothing could be added. The owner's own sweep has every item with its id, so
+ * when it has rows for the child table those win; the public item's `tiers`
+ * are kept for offerings, which the sweep does not carry.
+ */
+function nestOwnItems(merged, tableRows) {
+  const out = merged
+  for (const [parentKey, childTable] of Object.entries(ITEM_TABLES)) {
+    const parents = out[parentKey]
+    if (!Array.isArray(parents) || !parents.length) continue
+    const children = tableRows[childTable]
+    if (!Array.isArray(children)) continue
+    const bySection = new Map()
+    for (const child of children) {
+      if (child?.section_id == null) continue
+      if (!bySection.has(child.section_id)) bySection.set(child.section_id, [])
+      bySection.get(child.section_id).push(child)
+    }
+    out[parentKey] = parents.map((parent) => {
+      const publicById = new Map((parent.items || []).map((i) => [i.id, i]))
+      const own = (bySection.get(parent.id) || [])
+        .slice()
+        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .map((item) => (publicById.get(item.id)?.tiers ? { ...item, tiers: publicById.get(item.id).tiers } : item))
+      return { ...parent, items: own }
+    })
+  }
+  return out
 }
 
 /**

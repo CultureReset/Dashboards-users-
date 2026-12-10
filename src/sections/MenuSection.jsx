@@ -1,30 +1,47 @@
 import { money } from '../lib/format'
+import ItemList from '../components/ItemList'
 
-// menu_sections / drink_sections each arrive as an array of section objects
-// with `items` already nested inside — the API does the section/item join
-// server-side, nothing to re-group on the client.
-export default function MenuSection({ entity, sectionsKey, title }) {
+// menu_sections / drink_sections arrive as section rows with `items` nested
+// (the public listing nests them; for a hidden listing Dashboard nests the
+// owner's own menu_items / drink_items rows by section_id, see
+// mergeEntitySources). Each item is editable in place.
+const ITEM_TABLE = { menu_sections: 'menu_items', drink_sections: 'drink_items' }
+
+export default function MenuSection({ entity, sectionsKey, title, onChanged }) {
   const sections = entity[sectionsKey] || []
-  const populated = sections.filter((s) => (s.items || []).length)
-  if (!populated.length) return null
+  if (!sections.length) return null
+  const table = ITEM_TABLE[sectionsKey]
 
   return (
     <section className="panel">
       <h2>{title}</h2>
-      {populated.map((sec) => (
-        <div key={sec.id} className="menu-subsection">
-          <h3>{sec.section_name}</h3>
-          {(sec.items || [])
-            .filter((i) => i.is_available !== false)
-            .map((item) => (
-              <div key={item.id} className="menu-item">
+      {sections.map((sec) => (
+        <div key={sec.id} className={`menu-subsection${sec.is_active === false ? ' is-off' : ''}`}>
+          <h3>
+            {sec.section_name}
+            {sec.is_active === false && <em className="off-tag"> hidden</em>}
+          </h3>
+          <ItemList
+            table={table}
+            parentId={sec.id}
+            items={sec.items || []}
+            onChanged={onChanged}
+            noun={title === 'Drinks' ? 'drink' : 'dish'}
+            renderItem={(item) => (
+              <div className={`menu-item${item.is_available === false ? ' is-off' : ''}`}>
                 <div>
-                  <div className="menu-item-name">{item.item_name}</div>
+                  <div className="menu-item-name">
+                    {item.item_name}
+                    {item.is_available === false && <em className="off-tag"> unavailable</em>}
+                  </div>
                   {item.description && <div className="menu-item-desc">{item.description}</div>}
                 </div>
-                <div className="menu-item-price">{money(item.price)}</div>
+                <div className="menu-item-price">
+                  {item.has_market_price ? 'Market price' : money(item.price)}
+                </div>
               </div>
-            ))}
+            )}
+          />
         </div>
       ))}
     </section>

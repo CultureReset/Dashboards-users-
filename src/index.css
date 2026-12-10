@@ -1298,3 +1298,56 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .caption-form { padding: 10px 12px 0; }
 .caption-form input { width: 100%; }
 .caption-form .photo-buttons { padding: 10px 0 12px; }
+
+/* ── Section editing, phone first ─────────────────────────────────────────
+   Tap targets of at least 44px, and form controls at 16px so iOS does not
+   zoom the page when one is focused. Checked at 390px wide. */
+.editor-field input,
+.editor-field select,
+.editor-field textarea,
+.auth-card input,
+.claim-card input,
+.claim-card textarea,
+.picker-search { font-size: 16px; }
+.editor-field input,
+.editor-field select { min-height: 44px; }
+.editor-actions button,
+.item-edit,
+.item-add,
+.manage-list button,
+.hours-edit-btn,
+.section-tools button { min-height: 44px; }
+.editor-actions button { padding: 10px 16px; }
+.section-tools-top { border-top: 0; padding-top: 0; margin: 0 0 14px; }
+.section-tools-top button { font-size: 0.9rem; padding: 10px 16px; border-radius: 10px; }
+
+.manage-list ul { list-style: none; margin: 0; padding: 0; }
+.manage-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.manage-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+.manage-list button:not(.auth-switch) { flex: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 16px; color: var(--text); }
+
+.item-list { display: flex; flex-direction: column; }
+.item-row { display: flex; align-items: flex-start; gap: 8px; }
+.item-row-body { flex: 1; min-width: 0; }
+.item-edit { flex: none; align-self: center; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px 14px; font-size: 0.8rem; color: var(--text); }
+.item-add { align-self: flex-start; margin-top: 8px; background: transparent; border: 1px dashed var(--border); border-radius: 10px; padding: 8px 14px; color: var(--accent); font-weight: 700; }
+.item-editor { padding: 12px; border: 1px solid var(--border); border-radius: 12px; margin: 8px 0; }
+.item-editor h4 { margin: 0 0 10px; font-size: 0.95rem; }
+.is-off { opacity: 0.6; }
+.off-tag { font-size: 0.7rem; font-style: normal; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+.review-reply { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); font-size: 0.85rem; }
+
+.hours-edit-btn { margin-top: 12px; padding: 10px 16px; border-radius: 10px; background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); font-weight: 700; }
+.hours-editor { display: flex; flex-direction: column; gap: 10px; }
+.hours-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.hours-edit-row > strong { width: 100px; font-size: 0.9rem; }
+.hours-closed { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; min-height: 44px; }
+.hours-closed input { width: 22px; height: 22px; }
+.hours-times { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.hours-times input { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--input-bg); color: var(--text); }
+@media (max-width: 480px) {
+  .main-content { padding: 12px; }
+  .editor-actions button { flex: 1 1 auto; }
+  .editor-actions button.danger { margin-left: 0; }
+  .hours-edit-row > strong { width: 100%; }
+}

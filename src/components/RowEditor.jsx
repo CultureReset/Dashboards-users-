@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { getColumns, isEditableColumn } from '../lib/schemaDiscovery'
 import { labelFor } from '../lib/discoverSections'
+import { formColumns, requiredColumns, applyMirror, columnLabel } from '../lib/tableForms'
+import { dayName } from '../lib/format'
 import { kindOf, toField, isMultiline, buildPayload } from '../lib/rowForm'
 
 // A form that builds itself from a table's columns. Nothing here knows about
@@ -31,6 +33,17 @@ function inputFor(col, value, onChange, invalid) {
 
   const kind = kindOf(col)
 
+  if (col.name === 'day_of_week' && kind === 'integer') {
+    return (
+      <select {...common}>
+        <option value="">Choose a day</option>
+        {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+          <option key={d} value={d}>{dayName(d)}</option>
+        ))}
+      </select>
+    )
+  }
+
   if (kind === 'boolean') {
     return (
       <select {...common}>
@@ -50,11 +63,12 @@ function inputFor(col, value, onChange, invalid) {
   if (kind === 'json') return <textarea rows={5} className="editor-mono" spellCheck={false} {...common} />
 
   if (col.format === 'date') return <input type="date" {...common} />
-  if (col.format === 'time' || col.format.startsWith('time')) {
-    return <input type="time" {...common} />
-  }
+  // timestamps first: "timestamp with time zone" also starts with "time".
   if (/timestamp/.test(col.format)) {
     return <input type="datetime-local" {...common} />
+  }
+  if (col.format === 'time' || col.format.startsWith('time')) {
+    return <input type="time" {...common} />
   }
 
   // Free text: longer fields get a textarea.
@@ -65,8 +79,14 @@ function inputFor(col, value, onChange, invalid) {
   return <input type="text" {...common} />
 }
 
-export default function RowEditor({ table, row, onSave, onCancel, onDelete }) {
-  const columns = getColumns(table).filter(isEditableColumn)
+/**
+ * @param {object} [fixed]  Values stamped onto a NEW row and never shown, such
+ *   as the section_id a menu item belongs to. The slug is never among them.
+ */
+export default function RowEditor({ table, row, onSave, onCancel, onDelete, fixed }) {
+  const allColumns = getColumns(table).filter(isEditableColumn)
+  const columns = formColumns(table, allColumns)
+  const required = requiredColumns(table)
   const [values, setValues] = useState(() => {
     const seed = {}
     for (const col of columns) seed[col.name] = toField(col, row?.[col.name])
@@ -90,6 +110,17 @@ export default function RowEditor({ table, row, onSave, onCancel, onDelete }) {
       setError('Fix the highlighted fields and try again.')
       return
     }
+    const missing = {}
+    for (const col of columns) {
+      if (!required.has(col.name)) continue
+      const v = row && !(col.name in result.values) ? row[col.name] : result.values[col.name]
+      if (v === null || v === undefined || v === '') missing[col.name] = 'Required.'
+    }
+    if (Object.keys(missing).length) {
+      setFieldErrors(missing)
+      setError('Fill in the required fields and try again.')
+      return
+    }
     setFieldErrors({})
     if (row && !Object.keys(result.values).length) {
       setError('Nothing has changed.')
@@ -97,7 +128,8 @@ export default function RowEditor({ table, row, onSave, onCancel, onDelete }) {
     }
     setBusy(true)
     try {
-      await onSave(result.values)
+      const payload = applyMirror(table, result.values, allColumns)
+      await onSave(row ? payload : { ...payload, ...fixed })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -130,7 +162,7 @@ export default function RowEditor({ table, row, onSave, onCancel, onDelete }) {
     <form className="editor" onSubmit={submit} noValidate>
       {columns.map((col) => (
         <label key={col.name} className={`editor-field${isMultiline(col) ? ' editor-field-wide' : ''}`}>
-          <span>{labelFor(col.name)}</span>
+          <span>{columnLabel(col.name, labelFor(col.name))}{required.has(col.name) ? ' *' : ''}</span>
           {inputFor(col, values[col.name], change, !!fieldErrors[col.name])}
           {fieldErrors[col.name] && <small className="editor-error" role="alert">{fieldErrors[col.name]}</small>}
         </label>
