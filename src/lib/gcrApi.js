@@ -86,6 +86,18 @@ export const requestPhoneCode = (phone) =>
 export const verifyPhoneCode = (phone, code) =>
   call(() => api.post(endpoints.auth.phoneSigninVerify(), { phone, code }, PUBLIC))
 
+/**
+ * Text a code to the phone already on a listing. POST /api/business-auth/claim/start
+ * returns { business, sent_to: '•••• 0142' }; 409 means the listing already has an
+ * owner, 422 { manual_claim: true } means it has no number on file.
+ */
+export const startListingClaim = (slug) =>
+  call(() => api.post(endpoints.auth.claimStart(), { slug }, PUBLIC))
+
+/** Trade that code for ownership and a session. Returns { session, slug, entity }. */
+export const verifyListingClaim = (slug, code) =>
+  call(() => api.post(endpoints.auth.claimVerify(), { slug, code }, PUBLIC))
+
 /** Ask Supabase Auth to email a recovery link to the dashboard reset page. */
 export const forgotPassword = (email) =>
   call(() => api.post(endpoints.auth.forgotPassword(), { email }, PUBLIC))

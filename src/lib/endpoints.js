@@ -38,6 +38,9 @@ export const endpoints = {
     /** Phone sign-in: text a code, then trade it for a session. */
     phoneSignin: () => `${BUSINESS_AUTH}/signin`,
     phoneSigninVerify: () => `${BUSINESS_AUTH}/signin-verify`,
+    /** Claim an unowned listing with a code texted to the number already on it. */
+    claimStart: () => `${BUSINESS_AUTH}/claim/start`,
+    claimVerify: () => `${BUSINESS_AUTH}/claim/verify`,
     forgotPassword: () => `${BUSINESS_AUTH}/forgot-password`,
     resetPassword: () => `${BUSINESS_AUTH}/reset-password`,
     refresh: () => `${BUSINESS_AUTH}/refresh`,

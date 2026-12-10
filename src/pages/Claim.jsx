@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { searchEntities, submitClaim } from '../lib/gcrApi'
+import { searchEntities, submitClaim, startListingClaim, verifyListingClaim } from '../lib/gcrApi'
+import { useAuth } from '../lib/AuthContext'
 
 // Claim your business.
 //
@@ -19,6 +20,10 @@ export default function Claim({ onBack, email: knownEmail = '', signedIn = false
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const { adoptSession } = useAuth()
+  // Instant claim: a code texted to the number already on the listing.
+  // idle -> code (waiting for the six digits) ; manual = no number / not claimable
+  const [instant, setInstant] = useState({ step: 'idle', sentTo: '', code: '', note: '' })
   const [form, setForm] = useState({
     contact_name: '',
     phone: '',
@@ -83,6 +88,36 @@ export default function Claim({ onBack, email: knownEmail = '', signedIn = false
           .join(' — '),
       })
       setSent(true)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function textCode() {
+    setBusy(true)
+    setError('')
+    try {
+      const r = await startListingClaim(picked.slug)
+      setInstant({ step: 'code', sentTo: r.sent_to, code: '', note: '' })
+    } catch (err) {
+      // 422: no number on the listing. 409: someone already owns it. Either way
+      // the reviewed claim form below is the way forward, so say why and carry on.
+      setInstant({ step: 'manual', sentTo: '', code: '', note: err.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function confirmCode(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await verifyListingClaim(picked.slug, instant.code.trim())
+      if (!r?.session?.access_token) throw new Error('Claimed, but the session did not start. Sign in with your phone.')
+      adoptSession(r.session)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -174,6 +209,47 @@ export default function Claim({ onBack, email: knownEmail = '', signedIn = false
               </p>
             )}
           </>
+        )}
+
+        {picked && !signedIn && instant.step !== 'manual' && (
+          <div className="claim-instant">
+            {instant.step === 'idle' ? (
+              <>
+                <p className="claim-sub">
+                  Fastest way in: we text a code to the phone number on this
+                  listing. If that is your business line, you are in right away.
+                </p>
+                <button type="button" onClick={textCode} disabled={busy}>
+                  {busy ? 'Sending…' : 'Text me a code'}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="claim-sub">Code sent to {instant.sentTo}. It expires in 10 minutes.</p>
+                <label>
+                  6-digit code
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={instant.code}
+                    onChange={(e) => setInstant((i) => ({ ...i, code: e.target.value.replace(/\D/g, '') }))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (instant.code.length === 6 && !busy) confirmCode(e) } }}
+                  />
+                </label>
+                <button type="button" onClick={confirmCode} disabled={busy || instant.code.length !== 6}>
+                  {busy ? 'Checking…' : 'Confirm and open my dashboard'}
+                </button>
+                <button type="button" className="auth-switch" onClick={() => setInstant({ step: 'idle', sentTo: '', code: '', note: '' })}>
+                  Not your number? Send a claim for review instead
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {instant.step === 'manual' && (
+          <p className="claim-sub">{instant.note} Send the claim below and we'll review it by hand.</p>
         )}
 
         <label>
