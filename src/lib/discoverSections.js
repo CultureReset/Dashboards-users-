@@ -204,13 +204,17 @@ const ITEM_TABLES = {
 function nestOwnItems(merged, tableRows) {
   const out = merged
   for (const [parentKey, childTable] of Object.entries(ITEM_TABLES)) {
-    const parents = out[parentKey]
-    if (!Array.isArray(parents) || !parents.length) continue
+    const parents = Array.isArray(out[parentKey]) ? out[parentKey] : []
+    if (!parents.length && parentKey !== 'menu_sections') continue
     const children = tableRows[childTable]
     if (!Array.isArray(children)) continue
     const bySection = new Map()
+    const unsorted = []
     for (const child of children) {
-      if (child?.section_id == null) continue
+      if (child?.section_id == null) {
+        unsorted.push(child)
+        continue
+      }
       if (!bySection.has(child.section_id)) bySection.set(child.section_id, [])
       bySection.get(child.section_id).push(child)
     }
@@ -222,6 +226,20 @@ function nestOwnItems(merged, tableRows) {
         .map((item) => (publicById.get(item.id)?.tiers ? { ...item, tiers: publicById.get(item.id).tiers } : item))
       return { ...parent, items: own }
     })
+    // More than half of all menu items in the database have no section. The
+    // public listing shows them under one synthetic "Menu" group; do the same,
+    // so they can be seen, corrected and added to.
+    if (unsorted.length && parentKey === 'menu_sections') {
+      out[parentKey] = [
+        ...out[parentKey].filter((p) => !p.synthetic),
+        {
+          id: 'unsorted-menu-items',
+          section_name: out[parentKey].some((p) => !p.synthetic) ? 'Other items' : 'Menu',
+          synthetic: true,
+          items: unsorted.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)),
+        },
+      ]
+    }
   }
   return out
 }

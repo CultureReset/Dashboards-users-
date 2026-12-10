@@ -11,6 +11,11 @@ const NOT_AUTHORED = new Set(['entity_reviews', 'entity_google_reviews'])
 
 const PAGE = 12
 
+// Sections whose rows hold items of their own (the items are added inside).
+const GROUP_TABLES = new Set(['menu_sections', 'drink_sections', 'happy_hour_sections', 'entity_sections'])
+// Weekly hours have their own editor; one-row-at-a-time add would only confuse.
+const OWN_ADD = new Set(['entity_hours'])
+
 // Wraps a discovered section with add / edit / delete. Works for any table,
 // since both the display and the form derive from the data and schema.
 export default function EditableSection({ section, onChanged, children }) {
@@ -58,10 +63,10 @@ export default function EditableSection({ section, onChanged, children }) {
 
   return (
     <>
-      {isList && (
+      {isList && !OWN_ADD.has(table) && (
         <div className="section-tools section-tools-top">
           <button type="button" className="primary" onClick={() => setEditing('new')}>
-            + Add to {section.label}
+            {GROUP_TABLES.has(table) ? '+ New section' : `+ Add to ${section.label}`}
           </button>
         </div>
       )}
@@ -70,7 +75,7 @@ export default function EditableSection({ section, onChanged, children }) {
 
       {isList && rows.length > 0 && (
         <div className="panel manage-list">
-          <h3>Change or remove</h3>
+          <h3>{GROUP_TABLES.has(table) ? 'Change or remove a section' : 'Change or remove'}</h3>
           <ul>
             {shown.map((row, i) => (
               <li key={row.id ?? i}>

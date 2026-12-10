@@ -23,7 +23,7 @@ export default function MenuSection({ entity, sectionsKey, title, onChanged }) {
           </h3>
           <ItemList
             table={table}
-            parentId={sec.id}
+            fixed={sec.synthetic ? {} : { section_id: sec.id }}
             items={sec.items || []}
             onChanged={onChanged}
             noun={title === 'Drinks' ? 'drink' : 'dish'}

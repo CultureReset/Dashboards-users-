@@ -4,7 +4,7 @@
 The business-owner dashboard for Gulf Coast Radar (GCR): a phone-first React/Vite single-page app (`dashboard-shell`, document title Dashboard) that a business owner signs in to and edits their own listing. The repo name is "Dashboards-users-"; it is the user side, and the operator console that lists every business is a separate app (Admin-dashboard-main).
 
 ## What it does
-- Email and password sign in, sign up and claim, invite acceptance, password reset, and an admin "view as business" mode (`?business=`, or a one-time `?pass=` exchange).
+- Email (or business ID) and password sign in, phone and texted-code sign in (only for accounts created by phone sign-up), sign up and claim, invite acceptance, password reset, and an admin "view as business" mode (`?business=`, or a one-time `?pass=` exchange).
 - Sections built from the API schema (offerings, hours, fees, photos and so on), a business profile editor with photo upload, Facts questions, an availability calendar with iCal feeds, an app Store, Tools connections, My Ghost (queues requests for a Ghost box), Automations, Platform (Paperclip sign-in), and two guest apps: Song Request and Merch Store.
 - A public link page for guests (`?page=link&slug=<slug>`) with no session.
 

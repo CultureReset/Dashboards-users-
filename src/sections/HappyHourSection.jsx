@@ -28,7 +28,7 @@ export default function HappyHourSection({ entity, onChanged }) {
           </h3>
           <ItemList
             table="happy_hour_items"
-            parentId={sec.id}
+            fixed={sec.synthetic ? {} : { section_id: sec.id }}
             items={sec.items || []}
             onChanged={onChanged}
             noun="deal"

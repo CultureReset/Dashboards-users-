@@ -20,7 +20,7 @@ export default function OfferingsSection({ entity, onChanged }) {
           {sec.subtitle && <p className="offering-subtitle">{sec.subtitle}</p>}
           <ItemList
             table="entity_section_items"
-            parentId={sec.id}
+            fixed={sec.synthetic ? {} : { section_id: sec.id }}
             items={sec.items || []}
             onChanged={onChanged}
             noun="item"

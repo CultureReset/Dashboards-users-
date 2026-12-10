@@ -8,11 +8,12 @@ import { createRow, updateRow, deleteRow } from '../lib/writeEntityData'
 // section_id, and until now nothing in the dashboard could add or change one,
 // so an owner could rename "Appetizers" but never fix a price.
 //
-// The API stamps the business from the session; section_id is the one value
-// this component supplies, and it only ever names a section the owner already
-// sees in their own list.
+// The API stamps the business from the session. `fixed` carries the one value
+// this component supplies, section_id, and only ever for a section the owner
+// already sees in their own list. Items with no section (the "Menu" group the
+// public listing makes up) are created with none, like the rest of them.
 
-export default function ItemList({ table, parentId, items = [], onChanged, renderItem, noun = 'item' }) {
+export default function ItemList({ table, fixed, items = [], onChanged, renderItem, noun = 'item' }) {
   const [editing, setEditing] = useState(null) // row, or 'new'
 
   async function save(values) {
@@ -35,7 +36,7 @@ export default function ItemList({ table, parentId, items = [], onChanged, rende
         <RowEditor
           table={table}
           row={editing === 'new' ? null : editing}
-          fixed={{ section_id: parentId }}
+          fixed={fixed}
           onSave={save}
           onCancel={() => setEditing(null)}
           onDelete={editing === 'new' ? null : remove}
@@ -57,7 +58,7 @@ export default function ItemList({ table, parentId, items = [], onChanged, rende
           )}
         </div>
       ))}
-      {onChanged && parentId && (
+      {onChanged && fixed && (
         <button type="button" className="item-add" onClick={() => setEditing('new')}>
           + Add {noun}
         </button>
