@@ -2,7 +2,7 @@
 
 Playwright scripts that load the built app in a real browser against a stubbed API. They need no credentials and no network.
 
-Drive the owner dashboard against a stub API (no credentials needed): `calendar.cjs` (availability calendar), `calendar-bad-payload.cjs` (a malformed response must show an error, never blank the page) and `first-run.cjs` (invite link, password, sign-in, first dashboard).
+Drive the owner dashboard against a stub API (no credentials needed): `calendar.cjs` (availability calendar), `visitors.cjs` (Visitors page: data, partial, empty, 404, 500), `calendar-bad-payload.cjs` (a malformed response must show an error, never blank the page) and `first-run.cjs` (invite link, password, sign-in, first dashboard).
 
 ## Run
 

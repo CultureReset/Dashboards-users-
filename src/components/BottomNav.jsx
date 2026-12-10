@@ -27,11 +27,12 @@ function NavButton({ icon, label, active, onClick, className = '', count, ariaLa
   )
 }
 
-export default function BottomNav({ sections, activeKey, onSelect, onAdd, adding, onApps, apps, onCalendar, calendar, onPlatform, platform, onGhost, ghost, onAutomations, automations, automationsCount, onStore, store, onSetup, setup, onProfile, profile, onFacts, facts, onOverview, overview, onPage, page }) {
+export default function BottomNav({ sections, activeKey, onSelect, onAdd, adding, onApps, apps, onCalendar, calendar, onVisitors, visitors, onPlatform, platform, onGhost, ghost, onAutomations, automations, automationsCount, onStore, store, onSetup, setup, onProfile, profile, onFacts, facts, onOverview, overview, onPage, page }) {
   return (
     <nav className="bottom-nav" aria-label="Business navigation">
       <div className="bottom-nav-tabs">
         {onOverview && <NavButton icon="📊" label="Overview" active={overview} onClick={onOverview} />}
+        {onVisitors && <NavButton icon="👀" label="Visitors" active={visitors} onClick={onVisitors} />}
         {onPage && <NavButton icon="🧱" label="Page" active={page} onClick={onPage} />}
         {onSetup && <NavButton icon="🏠" label="Setup" active={setup} onClick={onSetup} />}
         {onProfile && <NavButton icon="📝" label="Profile" active={profile} onClick={onProfile} />}

@@ -19,7 +19,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { writeFileSync } from 'node:fs'
 
-const SUPABASE_URL = 'https://mkepugvdlktfsossumox.supabase.co'
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mkepugvdlktfsossumox.supabase.co'
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY
 const LOGIN_DOMAIN = 'biz.gulfcoastradar.com'
 

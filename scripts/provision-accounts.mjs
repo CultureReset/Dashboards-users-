@@ -28,7 +28,7 @@ import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, writeFileSync, appendFileSync, existsSync } from 'node:fs'
 
-const SUPABASE_URL = 'https://mkepugvdlktfsossumox.supabase.co'
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mkepugvdlktfsossumox.supabase.co'
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY
 
 if (!SERVICE_KEY) {

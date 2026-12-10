@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { formatCount } from '../lib/visitors'
+import { fetchVisitorSummary } from '../lib/visitorsApi'
 import { computeOverview } from '../lib/overview'
 
 // Home screen. Built only from what the dashboard already loaded; no calls.
@@ -8,6 +10,16 @@ export default function Overview({ entity, businessName, merged, sections, layou
     () => computeOverview({ entity, merged, sections, layout }),
     [entity, merged, sections, layout],
   )
+  // Best effort: the tile degrades to a plain link if stats are missing or the route is not deployed.
+  const [visits, setVisits] = useState({ status: 'loading', total: null })
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchVisitorSummary(30, { signal: controller.signal })
+      .then((d) => setVisits({ status: 'ready', total: d.views.total }))
+      .catch(() => { if (!controller.signal.aborted) setVisits({ status: 'unavailable', total: null }) })
+    return () => controller.abort()
+  }, [])
+  const visitsText = visits.status === 'loading' ? '…' : formatCount(visits.total)
   const name = entity?.name || businessName || 'your business'
 
   return (
@@ -49,6 +61,12 @@ export default function Overview({ entity, businessName, merged, sections, layou
             </>
           )}
         </div>
+        <button type="button" className="visitors-tile-link" onClick={() => onOpen('visitors')}>
+          <strong>{visitsText ?? '—'}</strong>
+          <small>
+            {visits.status === 'unavailable' ? 'Visitors: not available yet' : visitsText === null ? 'Visitors this month: not available yet' : 'Visitors this month'}
+          </small>
+        </button>
       </div>
 
       <h3>Next steps</h3>

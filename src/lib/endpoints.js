@@ -175,6 +175,14 @@ export const endpoints = {
     registry: () => '/api/facts',
   },
 
+  // --------------------------------------------------------- analytics ---
+  // Visitor stats for this business: GET ?days=7|30|90. Owner-scoped by the
+  // session (apiClient adds the slug only for an admin); never send an id.
+  // 404 until the route is deployed.
+  analytics: {
+    summary: () => `${BUSINESS}/analytics/summary`,
+  },
+
   // ------------------------------------------------------ public listings ---
   gcr: {
     entity: (slug) => `${GCR}/entity/${seg(slug)}`,

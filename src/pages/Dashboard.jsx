@@ -28,6 +28,7 @@ import { MerchStoreOwnerSettings } from '../apps/merch-store'
 import Automations from './Automations'
 import Platform from './Platform'
 import Calendar from './Calendar'
+import Visitors from './Visitors'
 import Facts from './Facts'
 import Setup from './Setup'
 import BusinessProfile from './BusinessProfile'
@@ -62,6 +63,7 @@ export default function Dashboard() {
   const [showPlatform, setShowPlatform] = useState(false)
   const [showAutomations, setShowAutomations] = useState(false)
   const [showCalendar, setShowCalendar] = useState(false)
+  const [showVisitors, setShowVisitors] = useState(false)
   const [showFacts, setShowFacts] = useState(false)
   const [showOverview, setShowOverview] = useState(true)
   const [showSetup, setShowSetup] = useState(false)
@@ -273,6 +275,7 @@ export default function Dashboard() {
     setShowPlatform(false)
     setShowAutomations(false)
     setShowCalendar(false)
+    setShowVisitors(false)
     setShowFacts(false)
   }
 
@@ -304,7 +307,7 @@ export default function Dashboard() {
       <TopBar
         businessName={entity?.name || businessName}
         sections={sections}
-        activeKey={showOverview || showPage || showSetup || showProfile || adding || showCalendar || showFacts || showApps || showGhost || showStore || showPlatform || showAutomations ? null : activeKey}
+        activeKey={showOverview || showPage || showSetup || showProfile || adding || showCalendar || showVisitors || showFacts || showApps || showGhost || showStore || showPlatform || showAutomations ? null : activeKey}
         onSelect={(key) => {
           clearOverlays()
           setActiveKey(key)
@@ -335,7 +338,7 @@ export default function Dashboard() {
           Checking your data… {sweep.done}/{sweep.total}
         </div>
       )}
-      <MainContent empty={!showOverview && !showPage && !showSetup && !showProfile && !adding && !showApps && !showGhost && !showStore && !showPlatform && !showAutomations && !showCalendar && !showFacts && sections.length === 0} onAdd={() => { clearOverlays(); setAdding(true) }}>
+      <MainContent empty={!showOverview && !showPage && !showSetup && !showProfile && !adding && !showApps && !showGhost && !showStore && !showPlatform && !showAutomations && !showCalendar && !showVisitors && !showFacts && sections.length === 0} onAdd={() => { clearOverlays(); setAdding(true) }}>
         {showOverview ? (
           <Overview
             entity={entity}
@@ -349,6 +352,7 @@ export default function Dashboard() {
               if (target === 'profile') setShowProfile(true)
               else if (target === 'page') setShowPage(true)
               else if (target === 'setup') setShowSetup(true)
+              else if (target === 'visitors') setShowVisitors(true)
               else if (sections.some((x) => x.key === target)) setActiveKey(target)
               else setAdding(true)
             }}
@@ -385,6 +389,8 @@ export default function Dashboard() {
             // The public listing is cached, so re-fetching it now would show the old name. Reflect the new one directly.
             if (profile?.name) setEntity((e) => (e ? { ...e, name: profile.name } : e))
           }} />
+        ) : showVisitors ? (
+          <Visitors />
         ) : showCalendar ? (
           <Calendar />
         ) : showFacts ? (
@@ -456,7 +462,7 @@ export default function Dashboard() {
         onProfile={() => { clearOverlays(); setShowProfile(true) }}
         profile={showProfile}
         sections={sections}
-        activeKey={showOverview || showPage || showSetup || showProfile || showApps || showGhost || showStore || showPlatform || showAutomations || showCalendar || showFacts ? null : activeKey}
+        activeKey={showOverview || showPage || showSetup || showProfile || showApps || showGhost || showStore || showPlatform || showAutomations || showCalendar || showVisitors || showFacts ? null : activeKey}
         onSelect={(key) => {
           clearOverlays()
           setActiveKey(key)
@@ -467,6 +473,8 @@ export default function Dashboard() {
         apps={showApps}
         onCalendar={() => { clearOverlays(); setShowCalendar(true) }}
         calendar={showCalendar}
+        onVisitors={() => { clearOverlays(); setShowVisitors(true) }}
+        visitors={showVisitors}
         onFacts={() => { clearOverlays(); setShowFacts(true) }}
         facts={showFacts}
         onPlatform={() => { clearOverlays(); setShowPlatform(true) }}

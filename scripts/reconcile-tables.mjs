@@ -46,7 +46,7 @@ const SRC = join(OUT, 'source')
 const REGISTRY = join(SRC, 'CyberCheck_Complete_Table_Registry.csv')
 const SNAPSHOT = join(SRC, 'live_tables.csv')
 
-const SUPABASE_URL = 'https://mkepugvdlktfsossumox.supabase.co'
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://mkepugvdlktfsossumox.supabase.co'
 const REFRESH = process.argv.includes('--refresh')
 
 // ── CSV ─────────────────────────────────────────────────────────────────────
