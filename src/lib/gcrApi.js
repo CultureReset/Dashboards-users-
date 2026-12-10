@@ -70,6 +70,22 @@ export async function findSimilarBusinesses(name) {
 export const businessSignup = (payload) =>
   call(() => api.post(endpoints.auth.businessSignup(), payload, PUBLIC))
 
+/**
+ * Text a six-digit code to a phone. POST /api/business-auth/signin never says
+ * whether the number has an account, so a code arriving proves nothing yet.
+ */
+export const requestPhoneCode = (phone) =>
+  call(() => api.post(endpoints.auth.phoneSignin(), { phone }, PUBLIC))
+
+/**
+ * Trade the code for a session. POST /api/business-auth/signin-verify answers
+ * 404 when no business_signups row records this number (only accounts created
+ * through phone sign-up have one), 400 for a wrong or expired code.
+ * Returns { session, entity_slug, ... }.
+ */
+export const verifyPhoneCode = (phone, code) =>
+  call(() => api.post(endpoints.auth.phoneSigninVerify(), { phone, code }, PUBLIC))
+
 /** Ask Supabase Auth to email a recovery link to the dashboard reset page. */
 export const forgotPassword = (email) =>
   call(() => api.post(endpoints.auth.forgotPassword(), { email }, PUBLIC))

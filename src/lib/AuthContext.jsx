@@ -3,6 +3,7 @@ import { api, onAuthFailure } from './apiClient'
 import { endpoints } from './endpoints'
 import { getSession, setSession, clearSession, onSessionChange, setActingSlug } from './authStore'
 import { GCR_API_BASE, LOGIN_DOMAIN } from './config'
+import { verifyPhoneCode } from './gcrApi'
 
 const AuthContext = createContext(null)
 
@@ -66,6 +67,9 @@ async function attempt(work) {
 export function AuthProvider({ children }) {
   const [session, setSessionState] = useState(() => getSession() ?? null)
   const [access, setAccess] = useState(undefined)
+  // Set when /me failed for a reason other than "owns nothing" (network,
+  // timeout, 5xx). Without it a blip rendered "No business linked".
+  const [accessError, setAccessError] = useState(null)
   const [adminSlug, setAdminSlug] = useState(slugFromUrl())
   const [ownerSlug, setOwnerSlug] = useState(null)
   const [impersonationBooting, setImpersonationBooting] = useState(() => !!passFromUrl())
@@ -168,9 +172,21 @@ export function AuthProvider({ children }) {
       return
     }
     try {
-      setAccess(await api.get(endpoints.auth.me()))
+      const me = await api.get(endpoints.auth.me())
+      setAccessError(null)
+      setAccess(me)
     } catch (error) {
-      setAccess(error?.isNotLinked ? { slug: null, isAdmin: false, hasAccess: false } : null)
+      if (error?.isNotLinked) {
+        setAccessError(null)
+        setAccess({ slug: null, isAdmin: false, hasAccess: false })
+      } else if (error?.status === 401) {
+        setAccessError(null)
+        setAccess(null)
+      } else {
+        // Keep the session; show a retry instead of a false "no business".
+        setAccessError(error?.message || 'Could not load your business.')
+        setAccess(null)
+      }
     }
   }, [])
 
@@ -194,6 +210,15 @@ export function AuthProvider({ children }) {
       return minted
     })
 
+  /** Phone + texted code. The API mints the session; we only store it. */
+  const signInWithPhone = (phone, code) =>
+    attempt(async () => {
+      const { session: minted } = await verifyPhoneCode(phone, code)
+      if (!minted?.access_token) throw new Error('Could not start a session. Try the code again.')
+      setSession(minted)
+      return minted
+    })
+
   /** Store a session the API already minted (rare; password sign-in is the path). */
   const adoptSession = (minted) => {
     if (minted?.access_token) setSession(minted)
@@ -212,6 +237,7 @@ export function AuthProvider({ children }) {
     setActingSlug(null)
     setAdminSlug(null)
     setAccess(null)
+    setAccessError(null)
     setImpersonationError(null)
   }
 
@@ -280,6 +306,7 @@ export function AuthProvider({ children }) {
     ownedChildren,
     selectOwnerSlug: (slug) => setOwnerSlug(slug || null),
     refreshAccess: loadAccess,
+    accessError,
     openBusiness: (slug) => {
       setAdminSlug(slug)
       const url = new URL(location.href)
@@ -293,6 +320,7 @@ export function AuthProvider({ children }) {
       history.pushState({}, '', url)
     },
     signIn,
+    signInWithPhone,
     adoptSession,
     signOut,
     exitImpersonation,

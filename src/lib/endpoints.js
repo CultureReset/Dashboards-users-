@@ -35,6 +35,9 @@ export const endpoints = {
 
     /** Email + password session (self-signup and invite accounts). */
     password: () => `${BUSINESS_AUTH}/password`,
+    /** Phone sign-in: text a code, then trade it for a session. */
+    phoneSignin: () => `${BUSINESS_AUTH}/signin`,
+    phoneSigninVerify: () => `${BUSINESS_AUTH}/signin-verify`,
     forgotPassword: () => `${BUSINESS_AUTH}/forgot-password`,
     resetPassword: () => `${BUSINESS_AUTH}/reset-password`,
     refresh: () => `${BUSINESS_AUTH}/refresh`,

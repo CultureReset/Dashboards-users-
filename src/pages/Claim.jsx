@@ -11,7 +11,7 @@ import { searchEntities, submitClaim } from '../lib/gcrApi'
 // completes POST /api/auth/accept-invite (or already had auth_id to link).
 // Nobody can claim their way into another business's data from this screen.
 
-export default function Claim({ onBack }) {
+export default function Claim({ onBack, email: knownEmail = '', signedIn = false }) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
@@ -22,7 +22,7 @@ export default function Claim({ onBack }) {
   const [form, setForm] = useState({
     contact_name: '',
     phone: '',
-    email: '',
+    email: knownEmail && !knownEmail.endsWith('.invalid') ? knownEmail : '',
     message: '',
   })
 
@@ -101,7 +101,7 @@ export default function Claim({ onBack }) {
             checked by hand, so this is not instant.
           </p>
           <button type="button" className="auth-switch" onClick={onBack}>
-            ← Back to sign in
+            {signedIn ? '← Back' : '← Back to sign in'}
           </button>
         </div>
       </div>
@@ -217,7 +217,7 @@ export default function Claim({ onBack }) {
           {busy ? 'Sending…' : 'Send claim'}
         </button>
         <button type="button" className="auth-switch" onClick={onBack}>
-          ← Back to sign in
+          {signedIn ? '← Back' : '← Back to sign in'}
         </button>
       </form>
     </div>

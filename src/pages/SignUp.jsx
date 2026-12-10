@@ -31,6 +31,7 @@ export default function SignUp({ onBack, onClaim }) {
   const [confirm, setConfirm] = useState('')
   const [name, setName] = useState('')
   const [website, setWebsite] = useState('')
+  const [phone, setPhone] = useState('')
   const [industry, setIndustry] = useState('')
   const [similar, setSimilar] = useState([])
   const [busy, setBusy] = useState(false)
@@ -85,6 +86,7 @@ export default function SignUp({ onBack, onClaim }) {
         password,
         business_name: name.trim(),
         website: website.trim() || undefined,
+        phone: phone.trim() || undefined,
         entity_type: chosen || undefined,
         },
       })
@@ -201,6 +203,17 @@ export default function SignUp({ onBack, onClaim }) {
                 )}
               </div>
             )}
+
+            <label>
+              Business phone <span className="optional">optional</span>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                autoComplete="tel"
+                inputMode="tel"
+              />
+            </label>
 
             <label>
               Website <span className="optional">optional</span>

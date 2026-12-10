@@ -10,18 +10,56 @@ import SignUp from './pages/SignUp'
 import ResetPassword from './pages/ResetPassword'
 
 function NoBusinessLinked() {
-  const { signOut, user } = useAuth()
+  const { signOut, user, refreshAccess } = useAuth()
+  const [claiming, setClaiming] = useState(false)
+  const [checking, setChecking] = useState(false)
+
+  if (claiming) {
+    return <Claim email={user?.email} signedIn onBack={() => setClaiming(false)} />
+  }
+
+  async function recheck() {
+    setChecking(true)
+    try { await refreshAccess() } finally { setChecking(false) }
+  }
+
   return (
     <div className="auth-screen">
       <div className="auth-card">
-        <h1>No business linked</h1>
+        <h1>No business linked yet</h1>
         <p className="claim-sub">
-          This account isn't connected to a business yet.
+          You&apos;re signed in, but this login isn&apos;t connected to a business.
+          Most of the time that means your listing is already on Gulf Coast
+          Radar and just needs to be claimed.
         </p>
-        <p className="claim-status">{user?.email}</p>
+        {user?.email && <p className="claim-status">Signed in as {user.email}</p>}
+        <button type="button" onClick={() => setClaiming(true)}>
+          Find and claim my business
+        </button>
+        <button type="button" className="auth-switch" onClick={recheck} disabled={checking}>
+          {checking ? 'Checking…' : 'I was just invited or approved - check again'}
+        </button>
+        <p className="claim-status">
+          Got an invite text or email? Open that link on this device; it links
+          the business to the login you create there.
+        </p>
         <button type="button" className="auth-switch" onClick={signOut}>
           Sign out
         </button>
+      </div>
+    </div>
+  )
+}
+
+function AccessError() {
+  const { accessError, refreshAccess, signOut } = useAuth()
+  return (
+    <div className="auth-screen">
+      <div className="auth-card">
+        <h1>Couldn&apos;t load your business</h1>
+        <p className="claim-sub">{accessError}</p>
+        <button type="button" onClick={refreshAccess}>Try again</button>
+        <button type="button" className="auth-switch" onClick={signOut}>Sign out</button>
       </div>
     </div>
   )
@@ -48,6 +86,15 @@ function inviteTokenFromUrl() {
 }
 
 
+/** Expired or reused recovery links come back as #error=access_denied&error_code=otp_expired. */
+function recoveryErrorFromUrl() {
+  const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''))
+  if (!hash.get('error')) return null
+  return /expired|invalid/i.test(`${hash.get('error_code')} ${hash.get('error_description')}`)
+    ? 'That reset link has expired or was already used. Request a new one from the sign-in screen.'
+    : 'That link did not work. Try again from the sign-in screen.'
+}
+
 /** Recovery link from Supabase Auth: #access_token=…&type=recovery */
 function recoveryAccessTokenFromUrl() {
   const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''))
@@ -56,12 +103,8 @@ function recoveryAccessTokenFromUrl() {
 }
 
 function Root() {
-  // Guest link page for a slug — no owner session required.
-  if (new URLSearchParams(location.search).get('page') === 'link') {
-    return <PublicLinkPage />
-  }
-
-  const { loading, user, isAdmin, gcrSlug, impersonationError, viewingAsImpersonation } = useAuth()
+  const { loading, user, isAdmin, gcrSlug, impersonationError, viewingAsImpersonation, accessError } = useAuth()
+  const [linkNotice] = useState(recoveryErrorFromUrl)
   const [claiming, setClaiming] = useState(false)
   const [signingUp, setSigningUp] = useState(false)
   const [inviteToken, setInviteToken] = useState(inviteTokenFromUrl)
@@ -124,9 +167,11 @@ function Root() {
     return claiming ? (
       <Claim onBack={() => setClaiming(false)} />
     ) : (
-      <Login onClaim={() => setClaiming(true)} onSignUp={() => setSigningUp(true)} />
+      <Login notice={linkNotice} onClaim={() => setClaiming(true)} onSignUp={() => setSigningUp(true)} />
     )
   }
+
+  if (accessError) return <AccessError />
 
   // Admin with no business selected picks one; deep links / impersonation land straight in.
   if (isAdmin && !gcrSlug) return <BusinessPicker />
@@ -136,6 +181,10 @@ function Root() {
 }
 
 export default function App() {
+  // Guest link page for a slug — no owner session required.
+  if (new URLSearchParams(location.search).get('page') === 'link') {
+    return <PublicLinkPage />
+  }
   return (
     <AuthProvider>
       <Root />

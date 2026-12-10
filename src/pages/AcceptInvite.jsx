@@ -29,6 +29,8 @@ export default function AcceptInvite({ token, onDone }) {
   const [industry, setIndustry] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // accept-invite burns the token, so a retry after a failed sign-in must skip it.
+  const [accepted, setAccepted] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -50,7 +52,10 @@ export default function AcceptInvite({ token, onDone }) {
     setBusy(true)
     setError('')
     try {
-      await acceptInvite({ token, password, entity_type: chosen || undefined })
+      if (!accepted) {
+        await acceptInvite({ token, password, entity_type: chosen || undefined })
+        setAccepted(true)
+      }
       // The account exists now, so sign in with it and land in the dashboard.
       const { error: signInError } = await signIn(invite.email, password)
       if (signInError) throw signInError
@@ -65,7 +70,13 @@ export default function AcceptInvite({ token, onDone }) {
       }
       onDone?.()
     } catch (err) {
-      setError(err.message)
+      setError(
+        err.status === 409 && /account already exists/i.test(err.message)
+          ? 'There is already a login for this email. Go back to sign in with it, then claim this business from the "No business linked" screen.'
+          : accepted
+            ? `Your password is saved but sign-in failed: ${err.message}. Press the button again to retry.`
+            : err.message
+      )
       setBusy(false)
     }
   }
@@ -78,8 +89,11 @@ export default function AcceptInvite({ token, onDone }) {
           <p className="claim-sub">{loadError}</p>
           <p className="claim-status">
             Invite links last 14 days and can only be used once. Ask whoever
-            sent it for a new one.
+            sent it for a new one, or sign in if you already set a password.
           </p>
+          <button type="button" className="auth-switch" onClick={onDone}>
+            Go to sign in
+          </button>
         </div>
       </div>
     )
