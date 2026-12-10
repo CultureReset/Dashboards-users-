@@ -9,7 +9,7 @@ The business-owner dashboard for Gulf Coast Radar (GCR): a phone-first React/Vit
 - A public link page for guests (`?page=link&slug=<slug>`) with no session.
 
 ## Status
-Active. Pull requests are merged up to #33. The latest changes (2026-12-01) scope pilot owner provisioning to one exact slug and retire the shared-password option; before that, in mid-November, came the business profile, photos, guest-question and per-unit-rate work. Deployed on Vercel.
+Live and changing fast. Pull requests are merged up to #37; three of them (#35, #36, #37) landed on 2026-12-10 by the owner account, with Claude sessions as commit authors. #35 and #36 added the industry picker on sign-up, hid raw iCal feed URLs, and removed a Supabase anon key and a shared password from a docs page. #37 added the Page builder screen, an Overview, empty states and an accessible confirm dialog. The Page builder depends on the page-builder routes merged into gcr-api-clean (#162). Deployed on Vercel; `main` is the only deployed line, and nothing is waiting unmerged.
 
 ## Where it fits
 A front end only. Data and auth come from gcr-api-clean (hosted API); the browser never opens the database. Paperclip (:3100) is reached through a same-origin proxy for the Platform and Store screens. Ghost boxes are not contacted directly: the page queues a request at `/api/nodes` and the box pulls it over its own outbound connection. Sibling of Admin-dashboard-main (operator side) and part of the GCR product, with the A NEXT GENT (NODE) box reached only through that queue and Paperclip.
@@ -23,10 +23,21 @@ See "Project layout" below: `src/pages`, `src/apps`, `src/components`, `src/sect
 ## Run / deploy
 `npm install`, `npm run dev` (port 5173), `npm run build`, `npm run preview` (4173), `npm run check`, `npm run lint`. Env var names: `VITE_GCR_API_BASE`, `VITE_LOGIN_DOMAIN`, `VITE_REQUEST_TIMEOUT_MS`, `PAPERCLIP_SERVER_URL`, `PAPERCLIP_DEV_SERVER`, `SUPABASE_SERVICE_KEY` (scripts only), and for browser checks `BASE_URL`, `OUT_DIR`, `PW_CHROMIUM`. Deploy target is Vercel.
 
+## Changes on 2026-12-09 and 12-10
+
+| PR | What it did | Files |
+| --- | --- | --- |
+| #35 | Sign-up: pick the specific industry under the broad type | 2 |
+| #36 | Industry picker, raw iCal URL hidden, anon key removed from `docs/everything.html` | 4 |
+| #37 | Page builder screen (`/api/business/layout`), Overview, empty states, confirm dialog, preview link goes to the real public page `/business/<slug>` | 31 (+1,187 / -139) |
+
+Other 12-10 commits on `main` (direct, not through the PRs above): phone-code and business-ID sign-in flows, editing of menu, drink, happy-hour and offering items, a weekly hours editor, review replies, FAQs that edit the table they live in, "claim a listing by a code texted to its own number", and the Paperclip proxy no longer forwards the owner's bearer token upstream (`api/paperclip.js`). No files were deleted.
+
 ## Last month
 Since 2026-11-07: availability calendar and clearer invite screen; business profile section, photo upload with in-browser shrinking, guest-question answers and per-unit rates; UI audit fixes and destructive-action confirmations; browser checks (calendar, malformed response, first run); README rewrite and screenshots; pilot owner provisioning scoped by slug (2026-12-01).
 
 ## Gaps and risks
+- A Supabase anon key was in `docs/everything.html` until 2026-12-10 (removed in #36, still in history). An anon key is meant to be public, but the platform's database no longer grants anon writes; rotate it if there is any doubt.
 - A shared test password was committed in older history of `scripts/provision-accounts.mjs` (retired at HEAD on 2026-12-01). Treat any account that used it as needing a password change, and rewrite history if the repo is made public.
 - The account scripts hardcode the Supabase project URL and need the service key in the shell (`SUPABASE_SERVICE_KEY`); keep it out of `VITE_` variables.
 - Some `npm`-less test scripts (`scripts/test-*.mjs`) are run by hand (no CI workflow is tracked); browser checks need a manual preview server on port 4303.
