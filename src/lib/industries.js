@@ -70,3 +70,33 @@ export async function fetchIndustries() {
 export function industryFor(value) {
   return byValue.get(value) || null
 }
+
+/**
+ * The specific industries (industry_code in the database) an owner can pick under
+ * each broad type. The code decides which tables the business gets, so the broad
+ * type alone is not enough: "activity" covers charters, golf and marinas.
+ * The API checks the code against the industry table and ignores unknown ones.
+ */
+export const SPECIFIC_INDUSTRIES = {
+  restaurant: [['food_beverage', 'Restaurant'], ['bar_nightlife', 'Bar or nightlife'], ['cafe_dessert', 'Café or dessert']],
+  coffee: [['cafe_dessert', 'Café or dessert']],
+  activity: [
+    ['charter_fishing', 'Fishing charter'], ['cruise_tour', 'Cruise or boat tour'], ['tour_operator', 'Tour operator'],
+    ['watersport', 'Watersports'], ['rental', 'Rentals'], ['marina', 'Marina'], ['outdoor_recreation', 'Outdoor recreation'],
+    ['attraction', 'Attraction'], ['golf', 'Golf'], ['fitness_sports', 'Fitness or sports'],
+    ['entertainment_venue', 'Entertainment venue'], ['performing_arts', 'Performing arts'], ['event_venue', 'Event venue'],
+  ],
+  service: [
+    ['professional_service', 'Professional service'], ['personal_care', 'Salon, spa or personal care'],
+    ['trade_home_service', 'Home or trade service'], ['health_medical', 'Health or medical'], ['photography', 'Photography'],
+    ['auto_service', 'Auto service'], ['pet_service', 'Pet service'], ['education', 'Education'],
+    ['wedding_service', 'Wedding service'], ['marine_service', 'Marine service'], ['real_estate', 'Real estate'],
+    ['storage', 'Storage'], ['transportation', 'Transportation'], ['parking', 'Parking'], ['civic', 'Civic or nonprofit'],
+    ['artist', 'Artist or musician'],
+  ],
+  shopping: [['retail', 'Shop or retail']],
+  hotel: [['hotel', 'Hotel or resort']],
+  'vacation-rental': [['vacation_rental', 'Vacation rental'], ['property_management', 'Property management']],
+  condo: [['condo', 'Condo or complex']],
+  park: [['outdoor_recreation', 'Park or outdoor spot'], ['civic', 'Civic or public spot']],
+}
