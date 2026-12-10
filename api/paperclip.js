@@ -20,6 +20,11 @@ export default async function handler(request) {
 
   const headers = new Headers(request.headers)
   for (const name of HOP_BY_HOP) headers.delete(name)
+  // Paperclip signs in with its own cookie. The owner's dashboard bearer token
+  // (and anything Vercel adds) must never leave for another server.
+  for (const name of [...headers.keys()]) {
+    if (name === 'authorization' || name.startsWith('x-vercel') || name.startsWith('x-real-ip')) headers.delete(name)
+  }
   headers.set('x-forwarded-host', incoming.host)
   headers.set('x-forwarded-proto', incoming.protocol.replace(':', ''))
 
