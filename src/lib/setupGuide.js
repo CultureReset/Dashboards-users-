@@ -1,6 +1,6 @@
 // Recommendations guide setup; they do not grant access or install anything.
 export function recommendedTables(industry = '') {
-  const common = ['entity_hours', 'entity_photos', 'offerings', 'entity_policies', 'faqs']
+  const common = ['entity_hours', 'entity_photos', 'offerings', 'entity_policies', 'faqs', 'announcements']
   const kind = String(industry).toLowerCase()
   if (/restaurant|food|cafe|bar|coffee/.test(kind)) return [...common, 'menu_sections', 'drink_sections', 'happy_hour_sections', 'entity_specials', 'entity_events']
   if (/activity|charter|tour|rental|lodging|hotel|condo|park/.test(kind)) return [...common, 'bookable_resources', 'pricing_items', 'activity_schedules', 'property_details', 'room_types']

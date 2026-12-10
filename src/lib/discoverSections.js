@@ -1,6 +1,6 @@
 // Explicit extension: this module is also imported by scripts/check-discovery.mjs
 // under plain node, which does not do extensionless resolution.
-import { TABLE_TO_API_KEY } from './tableMap.js'
+import { TABLE_TO_API_KEY, NESTED_IN_PARENT } from './tableMap.js'
 import { ARTIST_LABELS, ARTIST_ICONS } from './artistModule.js'
 import { isInternal } from './sectionCatalog.js'
 
@@ -38,6 +38,7 @@ const LABEL_OVERRIDES = {
   drink_sections: 'Drinks',
   happy_hour_sections: 'Happy Hour',
   sections: 'Offerings',
+  offerings: 'Trips & packages',
   faqs: 'FAQs',
   industry_facts: 'Details',
   secondary_hours: 'Other Hours',
@@ -140,20 +141,6 @@ function hasData(value) {
   }
   return false // scalars are profile fields, not sections
 }
-
-// Child tables whose rows the API already returns nested inside a parent
-// section — showing them again as their own section would just be a duplicate.
-const NESTED_IN_PARENT = new Set([
-  'menu_items',
-  'drink_items',
-  'happy_hour_items',
-  'menu_item_options',
-  'menu_item_option_groups',
-  'entity_section_items',
-  'offering_prices',
-  'price_tiers',
-  'room_amenities',
-])
 
 /**
  * Combine the API's entity payload with rows swept directly from the database.

@@ -114,3 +114,18 @@ export function tableFor(sectionKey) {
 export const TABLE_TO_API_KEY = Object.fromEntries(
   Object.entries(API_KEY_TO_TABLE).map(([apiKey, table]) => [table, apiKey])
 )
+
+// Child tables whose rows the API already returns nested inside a parent
+// section — showing them again as their own section would just be a duplicate.
+export const NESTED_IN_PARENT = new Set([
+  'menu_items',
+  'drink_items',
+  'happy_hour_items',
+  'menu_item_options',
+  'menu_item_option_groups',
+  'entity_section_items',
+  'offering_prices',
+  'price_tiers',
+  'room_amenities',
+])
+

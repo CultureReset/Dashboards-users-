@@ -1,5 +1,5 @@
 import { labelFor, iconFor } from './discoverSections.js'
-import { TABLE_TO_API_KEY, tableFor } from './tableMap.js'
+import { TABLE_TO_API_KEY, tableFor, NESTED_IN_PARENT } from './tableMap.js'
 import { ARTIST_GROUP, isArtistTable } from './artistModule.js'
 import { detectInbox } from './shapes.js'
 
@@ -68,6 +68,10 @@ export function isInternal(table) {
  */
 export function isOfferable(table, columns = []) {
   if (isInternal(table)) return false
+  // A dish, a drink or a priced item belongs to a section. Offered on its own
+  // it would be saved with no section and shown nowhere; add the section
+  // (Menu, Drinks, Happy Hour, Offerings) and put items inside it.
+  if (NESTED_IN_PARENT.has(table)) return false
   if (detectInbox(table, columns)) return false
   return true
 }
